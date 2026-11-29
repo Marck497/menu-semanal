@@ -14,6 +14,8 @@ import { getIngredient, INGREDIENT_IDS } from '../data/ingredients.js';
 import { validateSpend, sanitizeSpend, SPEND_LIMITS } from '../domain/spend.js';
 import { sanitizeSwaps } from '../domain/swaps.js';
 import { sanitizeMoments, isMoment, MAX_MOMENTS } from '../domain/moments.js';
+import { recordPrices, sanitizePriceHistory } from '../domain/price-history.js';
+import { ZONE_IDS } from '../data/zones.js';
 import { todayIso } from '../domain/pricing.js';
 import { RECIPES, APPLIANCES, RECIPE_TYPES } from '../data/recipes.js';
 import {
@@ -34,7 +36,7 @@ function mergeOverrides(current, items) {
   const out = { ...current };
   for (const it of items) {
     if (!isPlainObject(it) || typeof it.chainId !== 'string' || !CHAIN_IDS.includes(it.chainId)) continue;
-    out[it.chainId] = { ...(out[it.chainId] ?? {}), [it.ingId]: { price: it.price, packQty: it.packQty, at: it.at } };
+    out[it.chainId] = { ...(out[it.chainId] ?? {}), [it.ingId]: { price: it.price, packQty: it.packQty, at: it.at, via: it.via } };
   }
   return out;
 }
@@ -79,6 +81,7 @@ export function initialState(defaultPantry = []) {
     spend: [],
     swaps: [],
     moments: {},
+    priceHistory: {},
   };
 }
 
@@ -237,6 +240,12 @@ export function reduce(state, action) {
         plan: mapPlanRecipes(state.plan, (v) => (v.recipeId === action.id ? null : v)),
         moments: withoutKey(state.moments, action.id),
       };
+    }
+    case 'RECORD_PRICES': {
+      // No se deshace: es un registro de lo que ha pasado, no una edición.
+      if (typeof action.key !== 'string' || !isIsoDate(action.today) || !Array.isArray(action.items)) return state;
+      const priceHistory = recordPrices(state.priceHistory, action);
+      return priceHistory === state.priceHistory ? state : { ...state, priceHistory };
     }
     case 'SET_MOMENT': {
       if (!isMoment(action.moment) || !recipeExists(state, action.id)) return state;
@@ -409,6 +418,7 @@ export function loadState(raw, { normalizeProfile, defaultPantry, ingredientIds,
     spend: sanitizeSpend(raw.spend, { chainIds: CHAIN_IDS, today: todayIso() }),
     swaps: sanitizeSwaps(raw.swaps, ingSet),
     moments: sanitizeMoments(raw.moments, recSet),
+    priceHistory: sanitizePriceHistory(raw.priceHistory, { chainIds: CHAIN_IDS, zoneIds: ZONE_IDS, ingredientIds, today: todayIso() }),
   };
 }
 
@@ -448,6 +458,7 @@ function sanitizeOverrides(raw, ingSet) {
       const entry = { price: Math.round(o.price * 100) / 100 };
       if (typeof o.packQty === 'number' && o.packQty > 0 && o.packQty <= 100_000) entry.packQty = o.packQty;
       if (typeof o.at === 'string' && isIsoDate(o.at.slice(0, 10))) entry.at = o.at.slice(0, 10);
+      if (o.via === 'ticket') entry.via = 'ticket';
       out[chainId] ??= {};
       out[chainId][ingId] = entry;
     }

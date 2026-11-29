@@ -22,3 +22,16 @@ export function dateEs(iso) {
   const [y, m, d] = iso.slice(0, 10).split('-');
   return `${d}/${m}/${y}`;
 }
+
+const MONEY2 = new Intl.NumberFormat('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/** "+1,00 €/kg (+100 %)" o "−0,25 €/l (−10 %)". */
+export function priceChange(change, label) {
+  const sign = change.delta > 0 ? '+' : '−';
+  return `${sign}${MONEY2.format(Math.abs(change.delta))}${label ? ` ${label}` : ''} (${sign}${NUM1.format(Math.abs(change.pct))} %)`;
+}
+
+/** "1,25 €/kg" */
+export function unitPriceText(u, label) {
+  return `${MONEY2.format(u)} ${label}`;
+}

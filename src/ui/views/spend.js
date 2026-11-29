@@ -8,7 +8,10 @@ import { resolvePrice, ORIGIN_LABELS } from '../../domain/pricing.js';
 import { searchKey } from '../../domain/user-recipes.js';
 import { CHAINS, AISLES, getChain } from '../../data/chains.js';
 import { INGREDIENTS, getIngredient } from '../../data/ingredients.js';
-import { euros, quantity, dateEs, parseDecimal } from '../format.js';
+import { euros, quantity, dateEs, parseDecimal, priceChange, unitPriceText } from '../format.js';
+import { historyKey, lastChange, recentChanges, UNIT_PRICE_LABEL } from '../../domain/price-history.js';
+
+const HISTORY_ORIGIN = { ...ORIGIN_LABELS, ticket: 'Ticket' };
 
 const SUBTABS = [['', 'Gasto'], ['precios', 'Mis precios']];
 let priceQuery = '';
@@ -78,7 +81,7 @@ function addSpendForm(ctx) {
     const items = priceInputs
       .map(({ line, input }) => ({ line, price: parseDecimal(input.value) }))
       .filter((x) => x.price > 0 && x.price <= 500)
-      .map(({ line, price }) => ({ chainId: chain.value, ingId: line.ingId, price, packQty: line.packQty, at: date.value }));
+      .map(({ line, price }) => ({ chainId: chain.value, ingId: line.ingId, price, packQty: line.packQty, at: date.value, via: 'ticket' }));
     if (items.length > 0) ctx.store.dispatch({ type: 'SET_OVERRIDES', items });
     ctx.actions.toast(items.length > 0 ? `Ticket apuntado y ${items.length} ${items.length === 1 ? 'precio actualizado' : 'precios actualizados'}.` : 'Ticket apuntado.', true);
   }
@@ -144,9 +147,39 @@ function renderSpendHome(ctx) {
             }, 'Borrar')))))));
 }
 
+function seriesFor(ctx, chainId) {
+  return ctx.state.priceHistory[historyKey(chainId, ctx.state.profile.zoneId)] ?? {};
+}
+
+/** Variación respecto al precio anterior, en rojo si sube y en verde si baja. */
+function changeTag(change, ing) {
+  if (!change || change.delta === 0) return null;
+  const up = change.delta > 0;
+  return h('span', {
+    class: ['price-change', up ? 'price-up' : 'price-down'],
+    title: `Antes ${unitPriceText(change.from, UNIT_PRICE_LABEL[ing.unit])}, desde el ${dateEs(change.date)}`,
+  }, `${up ? '▲' : '▼'} ${priceChange(change, UNIT_PRICE_LABEL[ing.unit])}`);
+}
+
+/** Historial corto: fecha, precio por kg/l/ud, de dónde sale y variación. */
+function historyList(points, ing) {
+  if (!points || points.length === 0) return h('p', { class: 'muted small' }, 'Aún no hay historial de este precio.');
+  const label = UNIT_PRICE_LABEL[ing.unit];
+  const rows = points.map((pt, i) => ({ pt, change: i > 0 ? lastChange([points[i - 1], pt]) : null })).reverse();
+  return h('div', { class: 'stack-sm' },
+    h('h3', { class: 'small' }, `Historial (${label})`),
+    h('ol', { class: 'price-history', reversed: true }, rows.map(({ pt: [date, u, origin], change }) => h('li', null,
+      h('span', { class: 'muted' }, dateEs(date)),
+      h('span', null, unitPriceText(u, label)),
+      h('span', { class: 'muted small' }, HISTORY_ORIGIN[origin] ?? ''),
+      change && change.delta !== 0 ? h('span', { class: ['price-change', change.delta > 0 ? 'price-up' : 'price-down'] }, priceChange(change, '')) : h('span', null)))));
+}
+
 function priceRow(ctx, ing, chainId) {
   const p = resolvePrice(ing.id, ctx.derived.priceCtx);
   const mine = ctx.state.overrides[chainId]?.[ing.id];
+  const points = seriesFor(ctx, chainId)[ing.id];
+  const change = lastChange(points);
   const li = h('li', { class: 'line' });
   const show = () => mount(li,
     h('div', { class: 'line-main' },
@@ -154,8 +187,9 @@ function priceRow(ctx, ing, chainId) {
       h('span', { class: 'muted' }, `${quantity(p.packQty, ing.unit)}${mine?.at ? ` · tuyo desde el ${dateEs(mine.at)}` : ''}`)),
     h('div', { class: 'line-side' },
       h('span', null, euros(p.price)),
-      h('span', { class: ['badge', `badge-${p.origin}`, p.stale && 'badge-stale'] }, ORIGIN_LABELS[p.origin])),
-    h('button', { type: 'button', class: 'chip', 'aria-label': `Editar precio de ${ing.name}`, onClick: edit }, 'Editar'));
+      h('span', { class: ['badge', `badge-${p.origin}`, p.stale && 'badge-stale'] }, ORIGIN_LABELS[p.origin]),
+      changeTag(change, ing)),
+    h('button', { type: 'button', class: 'chip', 'aria-label': `Editar precio y ver historial de ${ing.name}`, onClick: edit }, 'Editar'));
   function edit() {
     const price = h('input', { type: 'text', inputmode: 'decimal', class: 'input-money', value: String(p.price).replace('.', ','), 'aria-label': 'Precio del paquete' });
     const pack = h('input', { type: 'text', inputmode: 'decimal', class: 'input-small', value: String(p.packQty).replace('.', ','), 'aria-label': `Tamaño del paquete en ${ing.unit}` });
@@ -166,6 +200,7 @@ function priceRow(ctx, ing, chainId) {
         h('label', { class: 'inline-field' }, 'Precio', price, '€'),
         h('label', { class: 'inline-field' }, 'Paquete', pack, ing.unit)),
       err,
+      historyList(points, ing),
       h('div', { class: 'row' },
         h('button', {
           type: 'button',
@@ -210,11 +245,26 @@ function renderPrices(ctx) {
       h('ul', { class: 'lines' }, groups.get(a).map((ing) => priceRow(ctx, ing, chainId))))));
   };
   fill();
+  const since = addDays(ctx.today, -30);
+  const recent = recentChanges(seriesFor(ctx, chainId), { since, limit: 8 });
+  const recentCard = recent.length > 0
+    ? h('section', { class: 'card stack-sm', 'aria-label': 'Cambios de precio recientes' },
+      h('h2', { class: 'card-title' }, 'Cambios del último mes'),
+      h('ul', { class: 'lines' }, recent.map((c) => {
+        const ing = getIngredient(c.id);
+        return h('li', { class: 'line' },
+          h('div', { class: 'line-main' },
+            h('span', null, ing.name),
+            h('span', { class: 'muted small' }, `${dateEs(c.date)} · ${HISTORY_ORIGIN[c.origin] ?? ''} · ahora ${unitPriceText(c.to, UNIT_PRICE_LABEL[ing.unit])}`)),
+          h('div', { class: 'line-side' }, changeTag(c, ing)));
+      })))
+    : null;
   return h('section', { class: 'view' },
     h('header', { class: 'view-header' },
       h('h1', null, 'Mis precios'),
       h('p', { class: 'lead' }, `${chain?.name ?? ''}: ${mineCount} ${mineCount === 1 ? 'precio tuyo' : 'precios tuyos'}. Los tuyos mandan sobre los automáticos.`)),
     subnav('precios'),
+    recentCard,
     h('input', {
       type: 'search', class: 'picker-search', value: priceQuery, placeholder: 'Buscar ingrediente', 'aria-label': 'Buscar ingrediente', maxlength: '40',
       onInput: (ev) => { priceQuery = ev.target.value; fill(); },

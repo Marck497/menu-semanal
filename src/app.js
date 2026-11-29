@@ -11,7 +11,8 @@ import bundledPack from './data/prices.js';
 import { PRICE_KEYS } from './data/keys.js';
 import { normalizeProfile } from './domain/profile.js';
 import { verifyEnvelope, parsePricePack } from './domain/validate.js';
-import { createPriceContext, priceNeeds, weeklyBudget, todayIso, packAgeDays } from './domain/pricing.js';
+import { createPriceContext, priceNeeds, weeklyBudget, todayIso, packAgeDays, resolvePrice } from './domain/pricing.js';
+import { historyKey, unitPrice, recordPrices } from './domain/price-history.js';
 import { planNeeds, changeMealMode } from './domain/plan.js';
 import { generatePlan } from './domain/generator.js';
 import { renderOnboarding } from './ui/views/onboarding.js';
@@ -297,6 +298,29 @@ async function main() {
   }
 
   store.subscribe(render);
+  // Historial de precios: tras cada cambio de estado (y al arrancar, por si
+  // ha llegado un pack nuevo), apunta los precios que han cambiado en todas las
+  // cadenas de tu zona. Solo recalcula si cambian tus precios o tu zona.
+  let tracked = { overrides: null, zoneId: null };
+  function trackPrices(state) {
+    if (!state.profile) return;
+    if (tracked.overrides === state.overrides && tracked.zoneId === state.profile.zoneId) return;
+    tracked = { overrides: state.overrides, zoneId: state.profile.zoneId };
+    for (const chain of CHAINS) {
+      const pctx = priceContextFor({ ...state, profile: { ...state.profile, chainId: chain.id } });
+      const items = INGREDIENTS.map((ing) => {
+        const p = resolvePrice(ing.id, pctx);
+        const fromTicket = p.origin === 'manual' && state.overrides[chain.id]?.[ing.id]?.via === 'ticket';
+        return { id: ing.id, unitPrice: unitPrice(p.price, p.packQty, ing.unit), origin: fromTicket ? 'ticket' : p.origin };
+      });
+      const action = { type: 'RECORD_PRICES', key: historyKey(chain.id, state.profile.zoneId), today, items };
+      const current = store.getState();
+      if (recordPrices(current.priceHistory, action) !== current.priceHistory) store.dispatch(action);
+    }
+  }
+  store.subscribe(() => queueMicrotask(() => trackPrices(store.getState())));
+  trackPrices(store.getState());
+
   window.addEventListener('hashchange', render);
   render();
   registerServiceWorker();

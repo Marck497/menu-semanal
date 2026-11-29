@@ -71,3 +71,8 @@ Compartir (solo lo no marcado):
 ### Comida o cena
 
 Cada receta tiene `moment`: `comida` (platos contundentes), `cena` (ligeros) o `ambos`. El recetario trae un valor de partida (`LUNCH_IDS` y `DINNER_IDS` en `src/data/recipes.js`; el resto, `ambos`) y las propias empiezan en `ambos`. La elección del usuario, en cualquier receta, va en `state.moments = { idReceta: momento }` (acción `SET_MOMENT`, se deshace, viaja en la copia) y `src/domain/moments.js` la aplica al construir el recetario en `app.js`. El generador solo pone en la comida recetas de `comida` o `ambos` y en la cena de `cena` o `ambos`; si no hay ninguna, usa cualquiera antes que dejar el hueco vacío. A mano se puede poner cualquier plato en cualquier hueco: el selector enseña primero las que encajan y marca el resto.
+
+
+### Historial de precios
+
+`state.priceHistory = { 'cadena|zona': { idIngrediente: [[fecha, €/kg|l|ud, origen], …] } }`, máximo 12 puntos por ingrediente. `app.js` lo alimenta tras cada cambio de tus precios o de zona (y al arrancar, por si llega un pack nuevo) para las 5 cadenas de tu zona, con `RECORD_PRICES` (no se deshace). Se guarda el precio por kilo, litro o unidad, para que cambiar el tamaño del paquete no parezca una subida. Orígenes: `manual`, `ticket` (precio propio con `via: 'ticket'`), `real`, `otra-zona`, `indice`, `media`, `estimado`. Mis precios muestra la variación respecto al anterior ("+1,00 €/kg (+100 %)", rojo si sube y verde si baja), el historial al pulsar Editar y los cambios del último mes. Viaja en la copia y se sanea con `sanitizePriceHistory`.
