@@ -564,3 +564,6 @@ input[type="date"] { font: inherit; min-height: 44px; padding: 0 8px; border-rad
 .price-history li { display: grid; grid-template-columns: auto 1fr auto; gap: 2px 10px; align-items: baseline; font-variant-numeric: tabular-nums; }
 .price-history li > :nth-child(3) { grid-column: 1; }
 .price-history li > :nth-child(4) { grid-column: 3; grid-row: 1; justify-self: end; }
+.badge-offer { background: var(--ambar-suave); color: var(--ambar); }
+.offer-note { color: var(--ambar); font-size: 0.85em; font-weight: 600; }
+.offer-form { border: 1px dashed var(--borde); border-radius: var(--radio); padding: 10px 12px; }

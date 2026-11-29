@@ -12,6 +12,7 @@
 //   6. estimado   precio de referencia por índice de cadena
 
 import { priceKey } from './validate.js';
+import { activeOffer, buyWithOffer, offerUnitPrice } from './offers.js';
 
 export const FRESH_DAYS = 60; // más viejo: se usa pero se marca "antiguo"
 export const REAL_SHARE_DAYS = 30; // para la cifra "% del ticket con precios reales"
@@ -57,10 +58,11 @@ export function packAgeDays(pack, today) {
  * @param {object|null} o.pack   pack validado (ver validatePricePack)
  * @param {object} o.overrides  { [chainId]: { [ingId]: { price, packQty, at } } }
  * @param {string} o.today      fecha ISO
+ * @param {readonly object[]} [o.offers]  ofertas (ver offers.js)
  * @param {(id: string) => any} o.getIngredient
  */
-export function createPriceContext({ chain, zoneId, chains, zoneIds, pack, overrides, today, getIngredient }) {
-  return { chain, zoneId, chains, zoneIds, pack, overrides: overrides ?? {}, today, getIngredient, cache: new Map() };
+export function createPriceContext({ chain, zoneId, chains, zoneIds, pack, overrides, today, getIngredient, offers = [] }) {
+  return { chain, zoneId, chains, zoneIds, pack, overrides: overrides ?? {}, today, getIngredient, offers, cache: new Map() };
 }
 
 function freshness(observedAt, today) {
@@ -185,13 +187,20 @@ export function priceNeeds(needs, ctx, pantry) {
     if (!(need > 0)) continue;
     const p = resolvePrice(ingId, ctx);
     const inPantry = pantry.has(ingId);
-    const packs = Math.ceil(need / p.packQty - 1e-9);
-    const ticketCost = inPantry ? 0 : packs * p.price;
-    const eatenCost = (need / p.packQty) * p.price;
+    const needed = Math.ceil(need / p.packQty - 1e-9);
+    const offer = inPantry ? null : activeOffer(ctx.offers, ctx.chain.id, ingId, ctx.today);
+    // Con oferta se compra para aprovecharla (3x2 y 2 necesarios → 3).
+    const buy = buyWithOffer(needed, p.price, offer);
+    const packs = inPantry ? 0 : buy.packs;
+    const ticketCost = inPantry ? 0 : buy.cost;
+    const eatenCost = (need / p.packQty) * (buy.packs > 0 ? buy.cost / buy.packs : p.price);
     ticket += ticketCost;
     eaten += eatenCost;
     if (countsAsReal(p)) realTicket += ticketCost;
-    lines.push({ ingId, need, packs: inPantry ? 0 : packs, inPantry, ticketCost, eatenCost, ...p });
+    lines.push({
+      ingId, need, packs, inPantry, ticketCost, eatenCost, ...p,
+      offer, saving: inPantry ? 0 : round2(buy.saving), extraPacks: inPantry ? 0 : buy.extra,
+    });
   }
   return {
     lines,
@@ -211,7 +220,7 @@ export function costPerServing(recipe, ctx) {
   let total = 0;
   for (const { id, qty } of recipe.ingredients) {
     const p = resolvePrice(id, ctx);
-    total += (qty / p.packQty) * p.price;
+    total += (qty / p.packQty) * offerUnitPrice(p.price, activeOffer(ctx.offers, ctx.chain.id, id, ctx.today));
   }
   return total;
 }

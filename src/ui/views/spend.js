@@ -10,6 +10,7 @@ import { CHAINS, AISLES, getChain } from '../../data/chains.js';
 import { INGREDIENTS, getIngredient } from '../../data/ingredients.js';
 import { euros, quantity, dateEs, parseDecimal, priceChange, unitPriceText } from '../format.js';
 import { historyKey, lastChange, recentChanges, UNIT_PRICE_LABEL } from '../../domain/price-history.js';
+import { activeOffer, offerLabel, OFFER_KINDS, isActive } from '../../domain/offers.js';
 
 const HISTORY_ORIGIN = { ...ORIGIN_LABELS, ticket: 'Ticket' };
 
@@ -175,11 +176,51 @@ function historyList(points, ing) {
       change && change.delta !== 0 ? h('span', { class: ['price-change', change.delta > 0 ? 'price-up' : 'price-down'] }, priceChange(change, '')) : h('span', null)))));
 }
 
+/** Formulario de oferta de un ingrediente en la cadena actual. */
+function offerForm(ctx, ing, chainId) {
+  const current = ctx.state.offers.find((o) => o.chainId === chainId && o.ingId === ing.id && o.until >= ctx.today) ?? null;
+  const kind = h('select', { 'aria-label': 'Tipo de oferta' }, Object.entries(OFFER_KINDS).map(([v, l]) => h('option', { value: v, selected: (current?.kind ?? 'nxm') === v }, l)));
+  const n = h('input', { type: 'number', class: 'input-small', min: '2', max: '10', value: String(current?.n ?? 3), 'aria-label': 'Te llevas' });
+  const m = h('input', { type: 'number', class: 'input-small', min: '1', max: '9', value: String(current?.m ?? 2), 'aria-label': 'Pagas' });
+  const pct = h('input', { type: 'number', class: 'input-small', min: '1', max: '100', value: String(current?.pct ?? 50), 'aria-label': 'Descuento de la 2ª unidad en %' });
+  const price = h('input', { type: 'text', inputmode: 'decimal', class: 'input-money', value: current?.price ? String(current.price).replace('.', ',') : '', placeholder: '0,00', 'aria-label': 'Precio rebajado del paquete' });
+  const until = h('input', { type: 'date', min: ctx.today, value: current?.until ?? addDays(ctx.today, 6), 'aria-label': 'Hasta el día' });
+  const err = h('p', { class: 'hint hint-warn', role: 'alert' });
+  const fields = h('div', { class: 'row' });
+  const showFields = () => mount(fields,
+    kind.value === 'nxm' ? [h('label', { class: 'inline-field' }, 'Llevas', n), h('label', { class: 'inline-field' }, 'pagas', m)] : null,
+    kind.value === 'segunda' ? h('label', { class: 'inline-field' }, '2ª unidad', pct, '% dto.') : null,
+    kind.value === 'precio' ? h('label', { class: 'inline-field' }, 'Precio', price, '€') : null,
+    h('label', { class: 'inline-field' }, 'Hasta', until));
+  kind.addEventListener('change', showFields);
+  showFields();
+  const save = () => {
+    const offer = {
+      id: current?.id ?? crypto.randomUUID(), chainId, ingId: ing.id, kind: kind.value, from: ctx.today, until: until.value,
+      n: Number(n.value), m: Number(m.value), pct: Number(pct.value), price: parseDecimal(price.value),
+    };
+    const before = ctx.store.getState().offers;
+    ctx.store.dispatch({ type: 'ADD_OFFER', offer });
+    if (ctx.store.getState().offers === before) {
+      err.textContent = kind.value === 'nxm' ? 'Revisa la promoción: por ejemplo 3x2 (llevas 3, pagas 2) y la fecha.' : kind.value === 'segunda' ? 'El descuento va de 1 a 100 %. Revisa también la fecha.' : 'Pon el precio rebajado (hasta 500 €) y la fecha.';
+      return;
+    }
+    ctx.actions.toast(`Oferta de ${ing.name} guardada.`, true);
+  };
+  return h('fieldset', { class: 'field stack-sm offer-form' },
+    h('legend', null, current ? `Oferta: ${offerLabel(current, euros)} hasta el ${dateEs(current.until)}` : 'Añadir oferta'),
+    kind, fields, err,
+    h('div', { class: 'row' },
+      h('button', { type: 'button', class: 'btn btn-small', onClick: save }, current ? 'Cambiar oferta' : 'Guardar oferta'),
+      current ? h('button', { type: 'button', class: 'btn btn-small', onClick: () => { ctx.store.dispatch({ type: 'DELETE_OFFER', id: current.id }); ctx.actions.toast('Oferta quitada.', true); } }, 'Quitar oferta') : null));
+}
+
 function priceRow(ctx, ing, chainId) {
   const p = resolvePrice(ing.id, ctx.derived.priceCtx);
   const mine = ctx.state.overrides[chainId]?.[ing.id];
   const points = seriesFor(ctx, chainId)[ing.id];
   const change = lastChange(points);
+  const offer = activeOffer(ctx.state.offers, chainId, ing.id, ctx.today);
   const li = h('li', { class: 'line' });
   const show = () => mount(li,
     h('div', { class: 'line-main' },
@@ -188,7 +229,8 @@ function priceRow(ctx, ing, chainId) {
     h('div', { class: 'line-side' },
       h('span', null, euros(p.price)),
       h('span', { class: ['badge', `badge-${p.origin}`, p.stale && 'badge-stale'] }, ORIGIN_LABELS[p.origin]),
-      changeTag(change, ing)),
+      changeTag(change, ing),
+      offer ? h('span', { class: 'badge badge-offer' }, `${offerLabel(offer, euros)} hasta ${shortDate(offer.until)}`) : null),
     h('button', { type: 'button', class: 'chip', 'aria-label': `Editar precio y ver historial de ${ing.name}`, onClick: edit }, 'Editar'));
   function edit() {
     const price = h('input', { type: 'text', inputmode: 'decimal', class: 'input-money', value: String(p.price).replace('.', ','), 'aria-label': 'Precio del paquete' });
@@ -200,6 +242,7 @@ function priceRow(ctx, ing, chainId) {
         h('label', { class: 'inline-field' }, 'Precio', price, '€'),
         h('label', { class: 'inline-field' }, 'Paquete', pack, ing.unit)),
       err,
+      offerForm(ctx, ing, chainId),
       historyList(points, ing),
       h('div', { class: 'row' },
         h('button', {
@@ -224,6 +267,24 @@ function priceRow(ctx, ing, chainId) {
   }
   show();
   return li;
+}
+
+/** Ofertas vigentes o futuras de la cadena actual. */
+function offersCard(ctx, chainId) {
+  const list = ctx.state.offers.filter((o) => o.chainId === chainId && o.until >= ctx.today).sort((a, b) => a.until.localeCompare(b.until));
+  return h('section', { class: 'card stack-sm', 'aria-label': 'Ofertas' },
+    h('h2', { class: 'card-title' }, 'Ofertas'),
+    list.length === 0
+      ? h('p', { class: 'muted small' }, 'Si ves un 3x2, una 2ª unidad al 50 % o un precio rebajado, pulsa Editar en el ingrediente y añádela. El ticket compra lo justo para aprovecharla y el generador la tiene en cuenta hasta que termine.')
+      : h('ul', { class: 'lines' }, list.map((o) => {
+        const ing = getIngredient(o.ingId);
+        return h('li', { class: 'line' },
+          h('div', { class: 'line-main' },
+            h('span', null, ing.name),
+            h('span', { class: 'muted small' }, isActive(o, ctx.today) ? `Hasta el ${dateEs(o.until)}` : `Del ${dateEs(o.from)} al ${dateEs(o.until)}`)),
+          h('div', { class: 'line-side' }, h('span', { class: 'badge badge-offer' }, offerLabel(o, euros))),
+          h('button', { type: 'button', class: 'chip', 'aria-label': `Quitar oferta de ${ing.name}`, onClick: () => { ctx.store.dispatch({ type: 'DELETE_OFFER', id: o.id }); ctx.actions.toast('Oferta quitada.', true); } }, 'Quitar'));
+      })));
 }
 
 function renderPrices(ctx) {
@@ -264,6 +325,7 @@ function renderPrices(ctx) {
       h('h1', null, 'Mis precios'),
       h('p', { class: 'lead' }, `${chain?.name ?? ''}: ${mineCount} ${mineCount === 1 ? 'precio tuyo' : 'precios tuyos'}. Los tuyos mandan sobre los automáticos.`)),
     subnav('precios'),
+    offersCard(ctx, chainId),
     recentCard,
     h('input', {
       type: 'search', class: 'picker-search', value: priceQuery, placeholder: 'Buscar ingrediente', 'aria-label': 'Buscar ingrediente', maxlength: '40',

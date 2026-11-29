@@ -16,6 +16,7 @@ import { sanitizeSwaps } from '../domain/swaps.js';
 import { sanitizeMoments, isMoment, MAX_MOMENTS } from '../domain/moments.js';
 import { recordPrices, sanitizePriceHistory } from '../domain/price-history.js';
 import { ZONE_IDS } from '../data/zones.js';
+import { validateOffer, sanitizeOffers, MAX_OFFERS } from '../domain/offers.js';
 import { todayIso } from '../domain/pricing.js';
 import { RECIPES, APPLIANCES, RECIPE_TYPES } from '../data/recipes.js';
 import {
@@ -82,6 +83,7 @@ export function initialState(defaultPantry = []) {
     swaps: [],
     moments: {},
     priceHistory: {},
+    offers: [],
   };
 }
 
@@ -91,7 +93,7 @@ const UNDOABLE = new Set([
   'TOGGLE_FAVORITE', 'TOGGLE_DISCARD', 'SWIPE', 'SAVE_RECIPE', 'DELETE_RECIPE', 'REPLACE_IN_PLAN',
   'ADD_COLLECTION', 'RENAME_COLLECTION', 'DELETE_COLLECTION', 'TOGGLE_IN_COLLECTION',
   'ADD_SWAP', 'REMOVE_SWAP', 'ADD_SPEND', 'DELETE_SPEND', 'SET_OVERRIDES', 'CLEAR_OVERRIDE', 'TOGGLE_PANTRY', 'SET_PANTRY',
-  'SET_MOMENT',
+  'SET_MOMENT', 'ADD_OFFER', 'DELETE_OFFER',
 ]);
 
 function withMoment(moments, id, moment) {
@@ -246,6 +248,17 @@ export function reduce(state, action) {
       if (typeof action.key !== 'string' || !isIsoDate(action.today) || !Array.isArray(action.items)) return state;
       const priceHistory = recordPrices(state.priceHistory, action);
       return priceHistory === state.priceHistory ? state : { ...state, priceHistory };
+    }
+    case 'ADD_OFFER': {
+      const v = validateOffer(action.offer, { chainIds: CHAIN_IDS, ingredientIds: INGREDIENT_SET, today: todayIso() });
+      if (!v.ok) return state;
+      const rest = state.offers.filter((o) => !(o.chainId === v.offer.chainId && o.ingId === v.offer.ingId) && o.id !== v.offer.id);
+      if (rest.length >= MAX_OFFERS) return state;
+      return { ...state, offers: [...rest, v.offer] };
+    }
+    case 'DELETE_OFFER': {
+      const offers = state.offers.filter((o) => o.id !== action.id);
+      return offers.length === state.offers.length ? state : { ...state, offers };
     }
     case 'SET_MOMENT': {
       if (!isMoment(action.moment) || !recipeExists(state, action.id)) return state;
@@ -418,6 +431,7 @@ export function loadState(raw, { normalizeProfile, defaultPantry, ingredientIds,
     spend: sanitizeSpend(raw.spend, { chainIds: CHAIN_IDS, today: todayIso() }),
     swaps: sanitizeSwaps(raw.swaps, ingSet),
     moments: sanitizeMoments(raw.moments, recSet),
+    offers: sanitizeOffers(raw.offers, { chainIds: CHAIN_IDS, ingredientIds: ingSet, today: todayIso() }),
     priceHistory: sanitizePriceHistory(raw.priceHistory, { chainIds: CHAIN_IDS, zoneIds: ZONE_IDS, ingredientIds, today: todayIso() }),
   };
 }

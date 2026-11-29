@@ -11,8 +11,11 @@
 //     app importa como "lista recibida". Al importarlo se valida entero: es
 //     un fichero que llega de fuera y no nos fiamos de él.
 
+import { offerLabel } from './offers.js';
 import { isPlainObject, isIsoDate } from './validate.js';
 import { round2 } from './pricing.js';
+
+const offerTag = (o) => (!o ? '' : o.kind === 'precio' ? ' · en oferta' : ` · oferta ${offerLabel(o)}`);
 
 export const OTHER_AISLE = 'otros';
 export const OTHER_AISLE_NAME = 'Otros';
@@ -86,13 +89,16 @@ export function buildShoppingList({ lines, aisleOrder, aisles, getIngredient, sh
       name: ing.name,
       // Se compra en paquetes enteros: el mismo ingrediente de varias recetas
       // ya viene sumado en `need`, y aquí se redondea a paquetes.
-      detail: `${line.packs} × ${formatQty(line.packQty, ing.unit)}`,
+      detail: `${line.packs} × ${formatQty(line.packQty, ing.unit)}${offerTag(line.offer)}`,
       need: formatQty(line.need, ing.unit),
       cost: line.ticketCost,
       origin: line.origin,
       checked: checked[key] === true,
       custom: false,
       scarce: Boolean(chainId) && ing.notIn.includes(chainId),
+      offer: line.offer ?? null,
+      saving: line.saving ?? 0,
+      extraPacks: line.extraPacks ?? 0,
     });
   }
   for (const c of shopping?.custom ?? []) {
