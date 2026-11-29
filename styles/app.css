@@ -62,14 +62,17 @@
 
 * { box-sizing: border-box; }
 
-html { -webkit-text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; font-size: 100%; }
+html[data-font="s"] { font-size: 93.75%; }
+html[data-font="l"] { font-size: 112.5%; }
+html[data-font="xl"] { font-size: 125%; }
 
 body {
   margin: 0;
   background: var(--fondo);
   color: var(--texto);
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  font-size: 16px;
+  font-size: 1rem;
   line-height: 1.45;
 }
 
@@ -486,6 +489,60 @@ div.hero { height: 200px; }
 .swipe-card.show-like .stamp-like, .swipe-card.show-nope .stamp-nope { opacity: 1; }
 .swipe-actions { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .swipe-actions .btn { padding: 0 6px; font-size: 0.9rem; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+
+/* Personalización: color principal (sustituye --verde, el color de acento) */
+:root[data-accent="azul"] { --verde: #2b5d9c; --verde-suave: #e3ecf8; }
+:root[data-accent="morado"] { --verde: #6b46a8; --verde-suave: #efe8fa; }
+:root[data-accent="teja"] { --verde: #a14a1c; --verde-suave: #fbeadf; }
+:root[data-theme="dark"][data-accent="azul"] { --verde: #8fb6ea; --verde-suave: #1b2738; }
+:root[data-theme="dark"][data-accent="morado"] { --verde: #bca3ea; --verde-suave: #2a2238; }
+:root[data-theme="dark"][data-accent="teja"] { --verde: #f0a070; --verde-suave: #3a2518; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"])[data-accent="azul"] { --verde: #8fb6ea; --verde-suave: #1b2738; }
+  :root:not([data-theme="light"])[data-accent="morado"] { --verde: #bca3ea; --verde-suave: #2a2238; }
+  :root:not([data-theme="light"])[data-accent="teja"] { --verde: #f0a070; --verde-suave: #3a2518; }
+}
+.swatch { width: 18px; height: 18px; border-radius: 50%; display: inline-block; }
+.swatch-verde { background: #2f7d32; }
+.swatch-azul { background: #2b5d9c; }
+.swatch-morado { background: #6b46a8; }
+.swatch-teja { background: #a14a1c; }
+.tab-order { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
+
+/* Vista compacta */
+:root[data-density="compact"] .view { gap: 10px; }
+:root[data-density="compact"] .card { padding: 10px 12px; }
+:root[data-density="compact"] .days { gap: 8px; }
+:root[data-density="compact"] .day { gap: 6px; }
+:root[data-density="compact"] .slot { padding-top: 6px; gap: 2px; }
+:root[data-density="compact"] .btn { min-height: 38px; padding: 0 12px; }
+:root[data-density="compact"] .check-label { min-height: 40px; }
+:root[data-density="compact"] .recipe-row { padding: 6px 10px; }
+:root[data-density="compact"] .thumb { width: 44px; height: 44px; }
+:root[data-density="compact"] .recipe-details { display: none; }
+
+/* Gasto */
+.spend-chart {
+  --limit: 0.8;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 2px;
+  align-items: end;
+  height: 180px;
+  padding-top: 8px;
+}
+.spend-limit { position: absolute; left: 0; right: 0; bottom: calc(22px + (100% - 30px) * var(--limit)); border-top: 2px dashed var(--texto-suave); pointer-events: none; }
+.spend-limit span { position: absolute; right: 0; top: -1.3em; font-size: 0.72rem; color: var(--texto-suave); background: var(--superficie); padding: 0 2px; }
+.spend-col { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; min-width: 0; border-radius: 4px; outline-offset: 2px; }
+.spend-col:focus-visible { outline: 2px solid var(--verde); }
+.spend-bar { width: 70%; max-width: 22px; height: calc((100% - 22px) * var(--h, 0)); min-height: 2px; background: var(--verde); border-radius: 4px 4px 0 0; }
+.spend-bar.is-over { background: var(--tomate); }
+.spend-bar.is-empty { background: var(--borde); }
+.spend-col.is-current .spend-bar { opacity: 0.6; }
+.spend-x { height: 22px; font-size: 0.65rem; color: var(--texto-suave); line-height: 22px; white-space: nowrap; }
+.price-edit { width: 100%; padding: 4px 0; }
+input[type="date"] { font: inherit; min-height: 44px; padding: 0 8px; border-radius: 10px; border: 1px solid var(--borde); background: var(--superficie); color: var(--texto); }
 
 @media (min-width: 720px) {
   .days { display: grid; grid-template-columns: 1fr 1fr; }

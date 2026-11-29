@@ -4,13 +4,16 @@
 //  - deshacer: guardamos los estados anteriores (hasta 30) y volvemos atrás;
 //  - recalcular lista y totales en cada cambio (el "tiempo real").
 
-import { isPlainObject } from '../domain/validate.js';
+import { isPlainObject, isIsoDate } from '../domain/validate.js';
 import { isRecipeSlot, normalizePlan, applyEdit, changeMealMode } from '../domain/plan.js';
 import {
   sanitizeShopping, validateShoppingList, cleanText, isShoppingKey, isCustomId, OTHER_AISLE, SHOPPING_LIMITS,
 } from '../domain/shopping.js';
-import { AISLES } from '../data/chains.js';
-import { getIngredient } from '../data/ingredients.js';
+import { AISLES, CHAIN_IDS } from '../data/chains.js';
+import { getIngredient, INGREDIENT_IDS } from '../data/ingredients.js';
+import { validateSpend, sanitizeSpend, SPEND_LIMITS } from '../domain/spend.js';
+import { sanitizeSwaps } from '../domain/swaps.js';
+import { todayIso } from '../domain/pricing.js';
 import { RECIPES, APPLIANCES, RECIPE_TYPES } from '../data/recipes.js';
 import {
   validateRecipe, sanitizeRecipes, sanitizeCollections, isCollectionId, RECIPE_LIMITS,
@@ -24,10 +27,38 @@ function recipeExists(state, id) {
 }
 
 const without = (list, id) => list.filter((x) => x !== id);
+const INGREDIENT_SET = new Set(INGREDIENT_IDS);
+
+function mergeOverrides(current, items) {
+  const out = { ...current };
+  for (const it of items) {
+    if (!isPlainObject(it) || typeof it.chainId !== 'string' || !CHAIN_IDS.includes(it.chainId)) continue;
+    out[it.chainId] = { ...(out[it.chainId] ?? {}), [it.ingId]: { price: it.price, packQty: it.packQty, at: it.at } };
+  }
+  return out;
+}
 
 export const SCHEMA = 1;
 export const UNDO_LIMIT = 30;
 export const THEMES = Object.freeze({ auto: 'Automático', light: 'Claro', dark: 'Oscuro' });
+export const ACCENTS = Object.freeze({ verde: 'Verde', azul: 'Azul', morado: 'Morado', teja: 'Teja' });
+export const FONT_SIZES = Object.freeze({ s: 'Pequeña', m: 'Normal', l: 'Grande', xl: 'Muy grande' });
+export const TAB_IDS = Object.freeze(['semana', 'compra', 'recetas', 'gasto', 'ajustes']);
+export const DEFAULT_SETTINGS = Object.freeze({ theme: 'auto', accent: 'verde', fontSize: 'm', compact: false, tabOrder: TAB_IDS });
+
+/** Ajustes de apariencia saneados (valores desconocidos → por defecto). */
+export function sanitizeSettings(raw) {
+  const r = isPlainObject(raw) ? raw : {};
+  const order = Array.isArray(r.tabOrder) ? r.tabOrder.filter((t) => TAB_IDS.includes(t)) : [];
+  const tabOrder = new Set(order).size === TAB_IDS.length && order.length === TAB_IDS.length ? [...order] : [...TAB_IDS];
+  return {
+    theme: Object.hasOwn(THEMES, r.theme) ? r.theme : DEFAULT_SETTINGS.theme,
+    accent: Object.hasOwn(ACCENTS, r.accent) ? r.accent : DEFAULT_SETTINGS.accent,
+    fontSize: Object.hasOwn(FONT_SIZES, r.fontSize) ? r.fontSize : DEFAULT_SETTINGS.fontSize,
+    compact: r.compact === true,
+    tabOrder,
+  };
+}
 
 export function initialState(defaultPantry = []) {
   return {
@@ -38,12 +69,14 @@ export function initialState(defaultPantry = []) {
     discarded: [],
     overrides: {},
     pantry: [...defaultPantry],
-    settings: { theme: 'auto' },
+    settings: sanitizeSettings(null),
     seed: 1,
     shopping: { checked: {}, custom: [] },
     received: null,
     myRecipes: [],
     collections: [],
+    spend: [],
+    swaps: [],
   };
 }
 
@@ -52,6 +85,7 @@ const UNDOABLE = new Set([
   'SET_PROFILE', 'SET_PLAN', 'TOGGLE_LOCK', 'EDIT_PLAN', 'SET_MEAL_MODE', 'REMOVE_CUSTOM',
   'TOGGLE_FAVORITE', 'TOGGLE_DISCARD', 'SWIPE', 'SAVE_RECIPE', 'DELETE_RECIPE', 'REPLACE_IN_PLAN',
   'ADD_COLLECTION', 'RENAME_COLLECTION', 'DELETE_COLLECTION', 'TOGGLE_IN_COLLECTION',
+  'ADD_SWAP', 'REMOVE_SWAP', 'ADD_SPEND', 'DELETE_SPEND', 'SET_OVERRIDES', 'CLEAR_OVERRIDE', 'TOGGLE_PANTRY', 'SET_PANTRY',
 ]);
 
 function mapPlanRecipes(plan, fn) {
@@ -219,6 +253,57 @@ export function reduce(state, action) {
     case 'SET_THEME':
       if (!Object.hasOwn(THEMES, action.theme)) return state;
       return { ...state, settings: { ...state.settings, theme: action.theme } };
+    case 'SET_SETTINGS': {
+      const settings = sanitizeSettings({ ...state.settings, ...(isPlainObject(action.settings) ? action.settings : {}) });
+      return JSON.stringify(settings) === JSON.stringify(state.settings) ? state : { ...state, settings };
+    }
+
+    // --- Cambios fijos de ingrediente ---
+    case 'ADD_SWAP': {
+      // Sustituye una regla anterior con el mismo origen.
+      const next = [...state.swaps.filter((r) => r.from !== action.from), { from: action.from, to: action.to }];
+      const swaps = sanitizeSwaps(next, INGREDIENT_SET);
+      return swaps.some((r) => r.from === action.from && r.to === action.to) ? { ...state, swaps } : state;
+    }
+    case 'REMOVE_SWAP': {
+      const swaps = state.swaps.filter((r) => r.from !== action.from);
+      return swaps.length === state.swaps.length ? state : { ...state, swaps };
+    }
+
+    // --- Gasto, precios y despensa ---
+    case 'ADD_SPEND': {
+      const v = validateSpend(action.entry, { chainIds: CHAIN_IDS, today: action.today ?? todayIso() });
+      if (!v.ok || state.spend.some((e) => e.id === v.entry.id)) return state;
+      const spend = [...state.spend, v.entry].sort((a, b) => a.date.localeCompare(b.date)).slice(-SPEND_LIMITS.entries);
+      return { ...state, spend };
+    }
+    case 'DELETE_SPEND': {
+      const spend = state.spend.filter((e) => e.id !== action.id);
+      return spend.length === state.spend.length ? state : { ...state, spend };
+    }
+    case 'SET_OVERRIDES': {
+      // [{ chainId, ingId, price, packQty, at }]: precios tuyos (de un ticket o a mano).
+      if (!Array.isArray(action.items) || action.items.length === 0) return state;
+      const overrides = sanitizeOverrides(mergeOverrides(state.overrides, action.items), INGREDIENT_SET);
+      return { ...state, overrides };
+    }
+    case 'CLEAR_OVERRIDE': {
+      if (!state.overrides[action.chainId]?.[action.ingId]) return state;
+      const chain = { ...state.overrides[action.chainId] };
+      delete chain[action.ingId];
+      const overrides = { ...state.overrides, [action.chainId]: chain };
+      if (Object.keys(chain).length === 0) delete overrides[action.chainId];
+      return { ...state, overrides };
+    }
+    case 'TOGGLE_PANTRY': {
+      if (!INGREDIENT_SET.has(action.id)) return state;
+      const pantry = state.pantry.includes(action.id) ? without(state.pantry, action.id) : [...state.pantry, action.id];
+      return { ...state, pantry };
+    }
+    case 'SET_PANTRY': {
+      if (!Array.isArray(action.ids)) return state;
+      return { ...state, pantry: [...new Set(action.ids.filter((id) => INGREDIENT_SET.has(id)))] };
+    }
     case 'RESET':
       return action.state;
     default:
@@ -292,12 +377,14 @@ export function loadState(raw, { normalizeProfile, defaultPantry, ingredientIds,
     discarded: idList(raw.discarded, recSet),
     overrides: sanitizeOverrides(raw.overrides, ingSet),
     pantry: Array.isArray(raw.pantry) ? idList(raw.pantry, ingSet) : base.pantry,
-    settings: { theme: Object.hasOwn(THEMES, raw.settings?.theme) ? raw.settings.theme : 'auto' },
+    settings: sanitizeSettings(raw.settings),
     seed: Number.isInteger(raw.seed) && raw.seed > 0 ? raw.seed : 1,
     shopping: sanitizeShopping(raw.shopping, AISLES),
     received: loadReceived(raw.received),
     myRecipes,
     collections: sanitizeCollections(raw.collections, recSet),
+    spend: sanitizeSpend(raw.spend, { chainIds: CHAIN_IDS, today: todayIso() }),
+    swaps: sanitizeSwaps(raw.swaps, ingSet),
   };
 }
 
@@ -330,16 +417,15 @@ function sanitizeOverrides(raw, ingSet) {
   const out = {};
   if (!isPlainObject(raw)) return out;
   for (const [chainId, items] of Object.entries(raw)) {
-    if (!/^[a-z-]{1,30}$/.test(chainId) || !isPlainObject(items)) continue;
+    if (!CHAIN_IDS.includes(chainId) || !isPlainObject(items)) continue;
     for (const [ingId, o] of Object.entries(items)) {
       if (!ingSet.has(ingId) || !isPlainObject(o)) continue;
       if (typeof o.price !== 'number' || !(o.price > 0 && o.price <= 500)) continue;
+      const entry = { price: Math.round(o.price * 100) / 100 };
+      if (typeof o.packQty === 'number' && o.packQty > 0 && o.packQty <= 100_000) entry.packQty = o.packQty;
+      if (typeof o.at === 'string' && isIsoDate(o.at.slice(0, 10))) entry.at = o.at.slice(0, 10);
       out[chainId] ??= {};
-      out[chainId][ingId] = {
-        price: o.price,
-        packQty: typeof o.packQty === 'number' && o.packQty > 0 ? o.packQty : undefined,
-        at: typeof o.at === 'string' ? o.at.slice(0, 10) : undefined,
-      };
+      out[chainId][ingId] = entry;
     }
   }
   return out;

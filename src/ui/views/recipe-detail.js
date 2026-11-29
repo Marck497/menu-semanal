@@ -99,17 +99,26 @@ function openSubstitute(ctx, recipe, fromId) {
       class: 'picker-item',
       onClick: () => {
         dialog.close();
-        const people = 1;
-        editDraft(substitutionDraft(recipe, fromId, ing.id, getIngredient, people));
+        if (always.checked) {
+          const before = ctx.store.getState().swaps;
+          ctx.store.dispatch({ type: 'ADD_SWAP', from: fromId, to: ing.id });
+          ctx.actions.toast(ctx.store.getState().swaps === before
+            ? 'No se puede: ese ingrediente ya forma parte de otro cambio fijo.'
+            : `A partir de ahora, ${from.name.toLowerCase()} \u2192 ${ing.name.toLowerCase()} en todas las recetas.`, ctx.store.getState().swaps !== before);
+          return;
+        }
+        editDraft(substitutionDraft(recipe, fromId, ing.id, getIngredient, 1));
       },
     },
     h('span', { class: 'picker-name' }, ing.name),
     h('span', { class: 'muted small' }, [AISLES[ing.aisle], fits(ing) ? '' : ' · no encaja con tu perfil'].join(''))))));
   };
   search.addEventListener('input', fill);
+  const always = h('input', { type: 'checkbox' });
   dialog = dialogShell(`Cambiar ${from.name.toLowerCase()} por…`,
     search,
-    h('p', { class: 'muted small' }, 'Se crea tu versión de la receta (en Mis recetas) con precio, macros y lista recalculados. La original no cambia.'),
+    h('label', { class: 'choice' }, always, h('span', null, `Siempre, en todas las recetas que lleven ${from.name.toLowerCase()}`)),
+    h('p', { class: 'muted small' }, 'Sin marcar: se crea tu versión de esta receta (en Mis recetas). Marcado: regla fija para todas, que puedes quitar en Ajustes. Precio, macros y lista se recalculan.'),
     list);
   fill();
   search.focus();
@@ -157,6 +166,11 @@ export function renderRecipeDetail(ctx, id) {
         recipe.mine ? (recipe.origin === 'importada' ? 'importada' : 'tuya') : null,
       ].filter(Boolean).join(' · ')),
       inCollections.length > 0 ? h('p', { class: 'muted small' }, `En: ${inCollections.join(', ')}`) : null),
+    recipe.swapped?.length
+      ? h('p', { class: 'banner banner-info' },
+        `Con tus cambios fijos: ${recipe.swapped.map((x) => `${getIngredient(x.from).name.toLowerCase()} \u2192 ${getIngredient(x.to).name.toLowerCase()}`).join(', ')}. `,
+        h('a', { href: '#/ajustes' }, 'Gestionar en Ajustes'))
+      : null,
     reasons.length > 0
       ? h('p', { class: 'banner banner-warn' }, `No encaja con tu perfil: ${reasons.join('; ')}. El generador no la usará.`)
       : null,
@@ -203,7 +217,7 @@ export function renderRecipeDetail(ctx, id) {
     h('div', { class: 'row' },
       recipe.mine
         ? [
-          h('button', { type: 'button', class: 'btn', onClick: () => editDraft(null, recipe) }, 'Editar'),
+          h('button', { type: 'button', class: 'btn', onClick: () => editDraft(null, state.myRecipes.find((r) => r.id === id) ?? recipe) }, 'Editar'),
           h('button', {
             type: 'button',
             class: 'btn btn-danger',

@@ -4,14 +4,14 @@ App para el móvil que genera un **menú semanal que cabe en tu presupuesto**, c
 
 ## Estado
 
-Fase 3 de 5: recetas (biblioteca, tarjetas, mis recetas con foto, colecciones e importar).
+Fase 4 de 5: gasto, precios propios, despensa, copia de seguridad y personalización.
 
 | Fase | Contenido | Estado |
 | --- | --- | --- |
 | 1 | Esqueleto PWA, datos (67 ingredientes, 5 cadenas, 3 zonas, 40 recetas), precios, generador, onboarding, semana con ticket | Hecha |
 | 2 | Semana editable (añadir, cambiar, quitar, mover, fijar, deshacer), cocina una vez/come dos con sobras, lista de la compra por pasillos con casillas y artículos propios, compartir como texto o fichero importable | Hecha |
 | 3 | Recetas: biblioteca con filtros, detalle con macros y coste, tarjetas deslizables, mis recetas con foto, cambiar un ingrediente (tu versión), colecciones, importar pegando texto | Hecha |
-| 4 | Gasto, despensa, precios editables, copia de seguridad, personalización | Pendiente |
+| 4 | Gasto semanal con gráfica frente al presupuesto, tickets que afinan precios, precios editables, despensa, copia de seguridad JSON (con fotos) y restauración, personalización (color, letra, vista compacta, orden de pestañas), cambios fijos de ingredientes en todas las recetas | Hecha |
 | 5 | Auditoría de seguridad y pruebas en dispositivos | Pendiente |
 
 Cadenas: Mercadona, Lidl, Dia, Carrefour y Eroski. Zonas: Madrid, Cáceres y Badajoz.
