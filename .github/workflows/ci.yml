@@ -37,7 +37,7 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
-          changed=$(git diff --name-only "$BASE_SHA" "$HEAD_SHA")
+          changed=$(git diff --name-only "$BASE_SHA...$HEAD_SHA")
           echo "Ficheros cambiados:"; echo "$changed"
           bad=$(echo "$changed" | grep -v -x -e 'src/data/prices.js' -e 'precache-manifest.js' || true)
           if [ -n "$bad" ]; then
