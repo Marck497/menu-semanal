@@ -25,4 +25,17 @@ IndexedDB (`src/store/db.js`), base `menu-semanal`, versión 1. Almacenes: `stat
 
 ## Plan
 
-7 días × 1 o 2 comidas. Cada hueco es vacío, `{ recipeId, covers, locked }` o `{ leftoverOf }`. `covers` (cocina una vez, come dos) y las sobras se activan en la fase 2; el modelo ya los soporta.
+7 días × 1 o 2 comidas. Cada hueco es vacío, `{ recipeId, covers, locked }` o `{ leftoverOf }`.
+
+- **Edición** (`applyEdit` en `src/domain/plan.js`): `set`, `clear`, `swap`, `covers`, `lock`. Cada edición es la acción `EDIT_PLAN` del estado, así que se puede deshacer (botón fijo arriba y en el aviso tras cada cambio). Lo que se elige a mano queda fijado; "Regenerar" solo cambia lo no fijado y "Rellenar huecos" solo rellena los vacíos (`generatePlan({ fillOnly: true })`).
+- **Cocina una vez, come dos**: `covers` = comidas que cubre una receta (1–4). `normalizePlan` coloca las sobras en las comidas siguientes en orden cronológico. Al subir `covers`, las sobras sustituyen recetas sin fijar; una receta fijada, las sobras de otra receta o el final de la semana las cortan y `covers` se reduce a lo que cabe. Ingredientes y coste se multiplican por personas × `covers`; las sobras no suman compra.
+- **Modo de comidas**: cambiar entre "solo cenas" y "comidas y cenas" conserva las recetas de los huecos que siguen existiendo y rellena los nuevos (un único paso de deshacer).
+
+## Lista de la compra
+
+`src/domain/shopping.js` construye la lista a partir de las líneas del ticket (`priceNeeds`), así que siempre refleja el plan. El mismo ingrediente de varias recetas ya viene sumado y se redondea a paquetes enteros; lo de la despensa aparece aparte y no se compra. En el estado solo se guardan las casillas marcadas (`ing:<id>`, `custom:<id>`) y los artículos propios.
+
+Compartir (solo lo no marcado):
+
+- **Texto por pasillos**: hoja de compartir del sistema (Web Share) o portapapeles; si ninguno está disponible, se muestra el texto para copiarlo a mano.
+- **Fichero** `lista-compra-AAAA-MM-DD.json`, formato `menu-semanal/shopping-list` v1: `{ format, version, createdAt, chain, items: [{ aisle, text, detail }] }`. Otra instalación lo importa desde Compra → Importar lista y aparece como "Lista recibida" (con sus propias casillas; no toca el menú).

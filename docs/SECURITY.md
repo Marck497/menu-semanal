@@ -28,7 +28,9 @@ require-trusted-types-for 'script'; trusted-types menu-sw
 | Fichero gigante | 2 MB por pack |
 | Enlaces externos | `safeUrl()` solo admite `https:`, rutas relativas y anclas; se abren con `rel="noopener noreferrer"` |
 | Repo o despliegue comprometido | Acciones de CI fijadas por hash; el código nuevo no se activa sin que el usuario acepte; packs firmados |
-| Datos guardados corruptos | `loadState` valida y descarta lo que no cuadra |
+| Lista de la compra importada (fichero de otra persona) | Máx. 200 KB y 300 artículos; formato y versión exactos; campos desconocidos = rechazo; textos recortados (80/60 caracteres) y sin caracteres de control, invisibles ni de dirección (U+202E…); pasillos desconocidos pasan a "Otros"; se pinta solo con `textContent` |
+| Descarga de ficheros | El fichero se crea en memoria (`Blob`) y la URL `blob:` se revoca enseguida; `h()` sigue sin admitir `blob:` en `href` |
+| Datos guardados corruptos | `loadState` valida y descarta lo que no cuadra (plan, sobras huérfanas, casillas, artículos propios y lista recibida) |
 
 ## Control en CI
 

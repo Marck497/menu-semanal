@@ -12,12 +12,13 @@ import { PRICE_KEYS } from './data/keys.js';
 import { normalizeProfile } from './domain/profile.js';
 import { verifyEnvelope, parsePricePack } from './domain/validate.js';
 import { createPriceContext, priceNeeds, weeklyBudget, todayIso, packAgeDays } from './domain/pricing.js';
-import { planNeeds } from './domain/plan.js';
+import { planNeeds, changeMealMode } from './domain/plan.js';
 import { generatePlan } from './domain/generator.js';
 import { renderOnboarding } from './ui/views/onboarding.js';
 import { renderWeek } from './ui/views/week.js';
 import { renderSettings } from './ui/views/settings.js';
 import { renderUpcoming } from './ui/views/upcoming.js';
+import { renderShopping } from './ui/views/shopping.js';
 
 // No dejamos que otra web nos meta en un iframe (la CSP en <meta> no admite
 // frame-ancestors, así que lo comprobamos aquí).
@@ -127,24 +128,49 @@ async function main() {
     });
   }
 
-  function regenerate(state = store.getState()) {
+  function generate(state, { currentPlan = state.plan, profile = state.profile, fillOnly = false } = {}) {
     const result = generatePlan({
       recipes: RECIPES,
-      profile: state.profile,
-      currentPlan: state.plan,
+      profile,
+      currentPlan,
       favorites: state.favorites,
       discarded: state.discarded,
       priceCtx: priceContextFor(state),
       pantry: new Set(state.pantry),
       getIngredient,
       seed: state.seed,
+      fillOnly,
     });
     lastGeneration = result;
-    store.dispatch({ type: 'SET_PLAN', plan: result.plan });
+    return result;
+  }
+
+  function regenerate(state = store.getState()) {
+    store.dispatch({ type: 'SET_PLAN', plan: generate(state).plan });
   }
 
   const actions = {
     regenerate: () => regenerate(),
+    /** Edición del menú a mano; avisa con opción de deshacer. */
+    editPlan(edit, message) {
+      const before = store.getState().plan;
+      store.dispatch({ type: 'EDIT_PLAN', edit });
+      if (store.getState().plan !== before && message) showToast(message, () => store.undo());
+    },
+    fillEmpty() {
+      const state = store.getState();
+      store.dispatch({ type: 'SET_PLAN', plan: generate(state, { fillOnly: true }).plan });
+      showToast('Huecos rellenados.', () => store.undo());
+    },
+    setMealMode(meals) {
+      const state = store.getState();
+      const profile = { ...state.profile, meals };
+      const converted = changeMealMode(state.plan, meals);
+      const { plan } = generate(state, { currentPlan: converted, profile, fillOnly: true });
+      store.dispatch({ type: 'SET_MEAL_MODE', meals, plan });
+      showToast(meals === 'cena' ? 'Ahora solo planificas cenas.' : 'Añadidas las comidas; tus cenas se mantienen.', () => store.undo());
+    },
+    toast: (text, undo) => showToast(text, undo ? () => store.undo() : null),
     saveProfile(input) {
       const result = normalize(input);
       if (!result.ok) return result;
@@ -186,12 +212,13 @@ async function main() {
     const needsProfile = !state.profile || !state.plan;
     if (needsProfile && route !== 'ajustes') route = 'perfil';
 
-    const ctx = { state, store, actions, getRecipe: getBaseRecipe };
+    const ctx = { state, store, actions, getRecipe: getBaseRecipe, recipes: RECIPES, rerender: render, today };
     let view;
     if (route === 'perfil') view = renderOnboarding(ctx);
     else if (route === 'ajustes') view = renderSettings({ ...ctx, derived: { packStatus } });
     else if (route === 'semana') view = renderWeek({ ...ctx, derived: derive(state) });
-    else if (route === 'compra' || route === 'recetas' || route === 'gasto') view = renderUpcoming(route);
+    else if (route === 'compra') view = renderShopping({ ...ctx, derived: derive(state) });
+    else if (route === 'recetas' || route === 'gasto') view = renderUpcoming(route);
     else view = renderWeek({ ...ctx, derived: derive(state) });
 
     const scroll = window.scrollY;
@@ -214,11 +241,17 @@ async function main() {
   registerServiceWorker();
 }
 
-function showToast(text) {
+let toastTimer = null;
+
+/** Aviso breve. Con `undo`, añade un botón "Deshacer". */
+function showToast(text, undo = null) {
   const el = document.getElementById('toast');
-  el.textContent = text;
+  clearTimeout(toastTimer);
+  mount(el,
+    h('span', null, text),
+    undo ? h('button', { type: 'button', class: 'toast-action', onClick: () => { el.hidden = true; undo(); } }, 'Deshacer') : null);
   el.hidden = false;
-  setTimeout(() => { el.hidden = true; }, 3500);
+  toastTimer = setTimeout(() => { el.hidden = true; }, undo ? 6000 : 3500);
 }
 
 // --- Service worker -------------------------------------------------------

@@ -1,7 +1,7 @@
 // Generado por tools/build-sw-manifest.mjs. No editar a mano.
 self.PRECACHE = Object.freeze({
-  version: 'e40c67980eac',
-  codeHash: 'd034c738f28d7cf0',
+  version: '503ea9170f8f',
+  codeHash: 'e695807881b618d4',
   dataHash: '87895ac183166f5f',
   files: Object.freeze([
     "./",
@@ -20,14 +20,18 @@ self.PRECACHE = Object.freeze({
     "./src/domain/pricing.js",
     "./src/domain/profile.js",
     "./src/domain/rng.js",
+    "./src/domain/shopping.js",
     "./src/domain/validate.js",
     "./src/store/db.js",
     "./src/store/migrations.js",
     "./src/store/state.js",
     "./src/ui/dom.js",
     "./src/ui/format.js",
+    "./src/ui/share.js",
     "./src/ui/views/onboarding.js",
+    "./src/ui/views/picker.js",
     "./src/ui/views/settings.js",
+    "./src/ui/views/shopping.js",
     "./src/ui/views/upcoming.js",
     "./src/ui/views/week.js",
     "./src/version.js",

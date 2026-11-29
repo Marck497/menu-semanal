@@ -92,3 +92,15 @@ test('respeta las descartadas', () => {
   const r = gen(BASE_PROFILE, { discarded });
   for (const id of planRecipeIds(r.plan)) assert.ok(!discarded.includes(id));
 });
+
+test('fillOnly conserva todas las recetas y sobras y solo rellena los huecos vacíos', () => {
+  const base = gen().plan;
+  const current = { meals: 'cena', slots: { ...base.slots, 'lun-cena': { ...base.slots['lun-cena'], covers: 2 }, 'mar-cena': { leftoverOf: 'lun-cena' }, 'vie-cena': null } };
+  const r = gen(BASE_PROFILE, { currentPlan: current, fillOnly: true, seed: 7 });
+  for (const k of ['lun-cena', 'mie-cena', 'jue-cena', 'sab-cena', 'dom-cena']) assert.deepEqual(r.plan.slots[k], current.slots[k], k);
+  assert.deepEqual(r.plan.slots['mar-cena'], { leftoverOf: 'lun-cena' });
+  assert.ok(isRecipeSlot(r.plan.slots['vie-cena']));
+  // Sin fillOnly, lo no fijado cambia.
+  const r2 = gen(BASE_PROFILE, { currentPlan: current, seed: 7 });
+  assert.equal(r2.plan.slots['mar-cena'] === null || isRecipeSlot(r2.plan.slots['mar-cena']), true);
+});
