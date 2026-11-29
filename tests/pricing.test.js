@@ -97,3 +97,19 @@ test('edad del pack y diferencia de días', () => {
   assert.equal(packAgeDays({ generatedAt: '2026-11-28T06:00:00Z' }, TODAY), 1);
   assert.equal(packAgeDays(null, TODAY), null);
 });
+
+test('ingrediente que no suele estar en la cadena: precio medio en España, sin índice', () => {
+  // Kimchi en Lidl (índice 0,97): se compra en otro sitio.
+  const l = resolvePrice('kimchi', ctx({ chainId: 'lidl' }));
+  assert.equal(l.origin, 'media');
+  assert.equal(l.price, 3.5);
+  // En Carrefour sí suele estar: estimado con su índice.
+  assert.equal(resolvePrice('kimchi', ctx({ chainId: 'carrefour' })).origin, 'estimado');
+  // Un precio real de esa misma cadena manda (la tienda lo tiene).
+  const pk = pack({ lidl: { mad: { kimchi: entry(2.99, 300) } }, mercadona: { mad: { kimchi: entry(2.5, 300) } } });
+  assert.equal(resolvePrice('kimchi', ctx({ chainId: 'lidl', pack: pk })).origin, 'real');
+  // Uno de otra cadena no se traslada con índices.
+  assert.equal(resolvePrice('kimchi', ctx({ chainId: 'lidl', zoneId: 'cac', pack: pack({ mercadona: { cac: { kimchi: entry(2.5, 300) } } }) })).origin, 'media');
+  // Y el precio manual sigue por encima de todo.
+  assert.equal(resolvePrice('kimchi', ctx({ chainId: 'lidl', overrides: { lidl: { kimchi: { price: 4, at: '2026-11-20' } } } })).origin, 'manual');
+});

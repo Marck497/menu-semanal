@@ -15,7 +15,10 @@
 //   pantry   true si suele estar en la despensa (no suma al ticket por defecto)
 //   kw       palabras clave para reconocerlo al importar recetas (fase 3)
 //   notIn    cadenas donde NO suele estar (aproximado: varía por tienda y
-//            temporada). La lista de la compra lo avisa.
+//            temporada). La lista de la compra lo avisa y, en esas cadenas,
+//            el precio es `price` tal cual: si lleva notIn, `price` es el
+//            precio medio aproximado en España (súper que lo tenga o tienda
+//            asiática), no el de Mercadona.
 
 function ing(id, name, aisle, unit, pack, price, n, extra = {}) {
   return Object.freeze({
@@ -144,13 +147,13 @@ const LIST = [
   ing('cacahuetes', 'Cacahuetes tostados', 'despensa', 'g', 200, 1.3, [585, 25, 16, 49], { kw: ['cacahuetes', 'cacahuete', 'maní'] }),
   ing('azucar', 'Azúcar', 'despensa', 'g', 1000, 1.1, [400, 0, 100, 0], { ...PANTRY, kw: ['azúcar', 'azucar', 'azúcar moreno'] }),
   ing('maicena', 'Maicena', 'despensa', 'g', 400, 1.6, [355, 0.3, 88, 0.1], { ...PANTRY, kw: ['maicena', 'maizena', 'almidón de maíz', 'harina de maíz'] }),
-  ing('salsa-ostras', 'Salsa de ostras', 'conservas', 'ml', 250, 2.3, [120, 2, 26, 0.3], { ...FISH, kw: ['salsa de ostras'], notIn: ['lidl'] }),
+  ing('salsa-ostras', 'Salsa de ostras', 'conservas', 'ml', 250, 2.8, [120, 2, 26, 0.3], { ...FISH, kw: ['salsa de ostras'], notIn: ['lidl'] }),
   ing('gochujang', 'Gochujang (pasta de chile coreana)', 'conservas', 'g', 200, 3.5, [220, 4, 45, 2], { ...GLUTEN, kw: ['gochujang', 'pasta de chile coreana'], notIn: ['dia', 'lidl', 'eroski'] }),
-  ing('pasta-curry-rojo', 'Pasta de curry rojo', 'conservas', 'g', 110, 2.4, [130, 3, 15, 7], { kw: ['pasta de curry rojo', 'curry rojo', 'pasta de curry'], notIn: ['dia', 'mercadona'] }),
+  ing('pasta-curry-rojo', 'Pasta de curry rojo', 'conservas', 'g', 110, 2.6, [130, 3, 15, 7], { kw: ['pasta de curry rojo', 'curry rojo', 'pasta de curry'], notIn: ['dia', 'mercadona'] }),
   ing('salsa-chili-dulce', 'Salsa de chile dulce', 'conservas', 'ml', 290, 1.5, [230, 0.5, 55, 0.3], { kw: ['salsa de chile dulce', 'salsa chili dulce', 'sweet chili'] }),
-  ing('aceite-sesamo', 'Aceite de sésamo', 'aceites-especias', 'ml', 250, 3.2, [884, 0, 0, 100], { kw: ['aceite de sésamo', 'aceite de sesamo'], notIn: ['dia'] }),
+  ing('aceite-sesamo', 'Aceite de sésamo', 'aceites-especias', 'ml', 250, 4.0, [884, 0, 0, 100], { kw: ['aceite de sésamo', 'aceite de sesamo'], notIn: ['dia'] }),
   // El kimchi comercial suele llevar salsa de pescado o gamba.
-  ing('kimchi', 'Kimchi', 'refrigerados', 'g', 300, 2.6, [23, 1.7, 4, 0.5], { ...FISH, kw: ['kimchi'], notIn: ['dia', 'lidl', 'eroski'] }),
+  ing('kimchi', 'Kimchi', 'refrigerados', 'g', 300, 3.5, [23, 1.7, 4, 0.5], { ...FISH, kw: ['kimchi'], notIn: ['dia', 'lidl', 'eroski'] }),
 ];
 
 export const INGREDIENTS = Object.freeze(LIST);

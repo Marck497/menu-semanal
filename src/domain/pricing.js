@@ -6,7 +6,10 @@
 //   3. otra-zona  precio real de su cadena en otra zona
 //   4. indice     entrada de índice del pack, o precio real de otra cadena
 //                 corregido por la relación entre índices
-//   5. estimado   precio de referencia por índice de cadena
+//   5. media      el ingrediente no suele estar en esa cadena (notIn): se
+//                 compra en otro sitio, así que se usa el precio medio
+//                 aproximado en España, sin el índice de la cadena
+//   6. estimado   precio de referencia por índice de cadena
 
 import { priceKey } from './validate.js';
 
@@ -19,6 +22,7 @@ export const ORIGIN_LABELS = Object.freeze({
   real: 'Real',
   'otra-zona': 'Real de otra zona',
   indice: 'Índice',
+  media: 'Media España',
   estimado: 'Estimado',
 });
 
@@ -120,6 +124,9 @@ function resolveUncached(ingId, ctx) {
       return { price: otherZone.price, packQty: otherZone.packQty, origin: 'otra-zona', observedAt: otherZone.observedAt, ...freshness(otherZone.observedAt, ctx.today) };
     }
 
+    // Si no suele estar en esta cadena, su índice no aplica (paso 5).
+    if (ing.notIn.includes(chainId)) return spainAverage(ing);
+
     // 4. Índice: entrada de índice del pack…
     if (own && own.kind === 'indice') {
       return { price: own.price, packQty: own.packQty, origin: 'indice', observedAt: own.observedAt, ...freshness(own.observedAt, ctx.today) };
@@ -142,8 +149,14 @@ function resolveUncached(ingId, ctx) {
     }
   }
 
-  // 5. Estimado
+  if (ing.notIn.includes(chainId)) return spainAverage(ing);
+
+  // 6. Estimado
   return { price: round2(ing.price * ctx.chain.index), packQty: ing.pack, origin: 'estimado', observedAt: null, stale: false, age: null };
+}
+
+function spainAverage(ing) {
+  return { price: ing.price, packQty: ing.pack, origin: 'media', observedAt: null, stale: false, age: null };
 }
 
 function freshest(entries) {

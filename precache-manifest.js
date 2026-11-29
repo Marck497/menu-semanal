@@ -1,7 +1,7 @@
 // Generado por tools/build-sw-manifest.mjs. No editar a mano.
 self.PRECACHE = Object.freeze({
-  version: '8f9b07a8225d',
-  codeHash: '02b88aecb773420f',
+  version: '684f7f1fd6d8',
+  codeHash: '25793a38b580318b',
   dataHash: '87895ac183166f5f',
   files: Object.freeze([
     "./",
@@ -58,7 +58,7 @@ self.PRECACHE = Object.freeze({
     "./manifest.webmanifest": "afd5f2c07c9c9c36ef140e9204b4a33aea03a042d8722bec9f890b8ac929c209",
     "./src/app.js": "62f2a8a1e4de576ef57ce2f240173ade011ca1907178374e92d75f6d0de7d21e",
     "./src/data/chains.js": "761c4342274b6552f6a6cab17df3851fc14b7758a60aab4e9d6c473722b32f91",
-    "./src/data/ingredients.js": "7abc5e2e6e57cf3bc97e293267dcf9f26a3ce6dbf4b13f4981c1f263338db0fe",
+    "./src/data/ingredients.js": "710e92e7a89be035fe85c490fde4d229f34022d427d2af82d10bb18e16c94b2c",
     "./src/data/keys.js": "9ad9066b298424ab14ba7b064f7ca02c0c63f4bb0a0261618c631c78d5afa477",
     "./src/data/prices.js": "db4c07c155f70e7cdf7b24f7dc1046368ec46dc632718c57ab76551a256186f4",
     "./src/data/recipes.js": "1b127c976a2b5eb7637e4290a925761cdbfb7de30b6e06e2d76488bb72fb21d7",
@@ -67,7 +67,7 @@ self.PRECACHE = Object.freeze({
     "./src/domain/generator.js": "a5547ade93ac2b01ff4d7bb30a4913a9ad6713db90dbdf0d8edf90a0b0f2b774",
     "./src/domain/nutrition.js": "0458a065d633ed06a5ac4927157e5e169c71ad37d9feb27dbb0b4d96e891d7e5",
     "./src/domain/plan.js": "59bec936518f45b6992583a6382fe986569243de0cc0a9af1623e6336bc3f20a",
-    "./src/domain/pricing.js": "a0ec87a877ee2df832b40377fb51e1ab2a05caeb0a09089ba18ced985d6fecd3",
+    "./src/domain/pricing.js": "6a8e2e2a70095b9f300e2a0c4c032d6dc4c8511ee6b4580054766e4519258f7e",
     "./src/domain/profile.js": "84eb2c62be85248d86ec621080ac16b8b016258e28bf13248bd2787ed6df619e",
     "./src/domain/recipe-import.js": "80103e1f9e2fee213e2bbcd7de4a4df1213fe7efdfe42a01a81fbf95ce1c7fad",
     "./src/domain/rng.js": "654c5a7e41c3938efa9873875071ca2e6034b8e2e4efae4885739e87e87ac58a",
@@ -94,7 +94,7 @@ self.PRECACHE = Object.freeze({
     "./src/ui/views/spend.js": "bc5243fc654ceecf38401d7abb7e43dc7cd90ce5ed03249760a671b5d5e5a903",
     "./src/ui/views/week.js": "71e1c7cd1887c37cf40c7cb28391c6a0c9f0554a52d8d48c38f0114967ae74d7",
     "./src/version.js": "5aed685c4bee9698c1c6992d0a472c752804dcc0bcd8b58408d5c991c998c8a7",
-    "./styles/app.css": "292476b01d064c9387f5f93a7842e13014ef45172dc8ba6631fac153fc6aafb9",
+    "./styles/app.css": "9bac8d6599f136567ff51c4738f19acef316724c0d35729eda60bd7d1bf1e55c",
     "./icons/icon-192.png": "9b41c10fd5599e6530c376df7ca6744cc6d5b21d83b096439980c2124c70507d",
     "./icons/icon-512.png": "70f3dea3faf9f6341277fb24cf391288517e7391000be0d637c0cf9de917b93b",
     "./icons/icon-maskable-512.png": "60368e0c9b694c4141b98bcd4a5f47e52a31900ad850cc78ab41ff009fb62bc5",
