@@ -6,11 +6,33 @@
 
 importScripts('./precache-manifest.js');
 
-const { version, codeHash, dataHash, files } = self.PRECACHE;
+const { version, codeHash, dataHash, files, hashes } = self.PRECACHE;
 const CACHE = `menu-semanal-${version}`;
 
+function hex(buf) {
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+// Instalación: descarga cada fichero saltándose la caché HTTP y comprueba su
+// SHA-256 contra el manifiesto. Si alguno no coincide (p. ej. un despliegue a
+// medias), la instalación falla y se sigue usando la versión anterior.
+async function precache() {
+  const cache = await caches.open(CACHE);
+  const responses = await Promise.all(files.map(async (f) => {
+    const res = await fetch(new Request(f, { cache: 'reload' }));
+    if (!res.ok) throw new Error(`No se ha podido descargar ${f}`);
+    const digest = hex(await crypto.subtle.digest('SHA-256', await res.clone().arrayBuffer()));
+    if (!hashes || digest !== hashes[f]) throw new Error(`Huella distinta en ${f}`);
+    return [f, res];
+  }));
+  await Promise.all(responses.map(([f, res]) => cache.put(f, res)));
+}
+
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(files)));
+  event.waitUntil(precache().catch(async (err) => {
+    await caches.delete(CACHE);
+    throw err;
+  }));
 });
 
 self.addEventListener('activate', (event) => {

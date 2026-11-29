@@ -28,9 +28,12 @@ jobs:
     outputs:
       changed: ${{ steps.import.outputs.changed }}
     steps:
+      # Sin guardar credenciales en .git/config: el token de escritura solo se
+      # usa en el paso final de push, no mientras se ejecuta código.
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           ref: main
+          persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
@@ -51,15 +54,17 @@ jobs:
         run: npm run check
       - name: Comitear
         if: steps.import.outputs.changed == 'true'
+        env:
+          PUSH_TOKEN: ${{ github.token }}
         run: |
-          changed=$(git status --porcelain | awk '{print $2}')
+          changed=$(git status --porcelain --untracked-files=all | awk '{print $2}')
           bad=$(echo "$changed" | grep -v -x -e 'src/data/prices.js' -e 'precache-manifest.js' || true)
           if [ -n "$bad" ]; then echo "::error::Cambios inesperados: $bad"; exit 1; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add src/data/prices.js precache-manifest.js
           git commit -m "Precios: actualización semanal"
-          git push origin HEAD:main
+          git push "https://x-access-token:${PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:main
 
   deploy:
     needs: update
