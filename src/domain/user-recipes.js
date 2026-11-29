@@ -10,6 +10,7 @@
 // Solo se aceptan ingredientes del catálogo: así cada receta propia tiene
 // precio, pasillo, macros y entra en el generador como cualquier otra.
 
+import { fitsMeal } from './moments.js';
 import { isPlainObject } from './validate.js';
 import { cleanText } from './shopping.js';
 import { recipeNutrition } from './nutrition.js';
@@ -236,6 +237,7 @@ export function filterRecipes(recipes, f, { profile, favorites, discarded, price
     if (types.size > 0 && !types.has(recipe.type)) continue;
     if (f.maxTime && recipe.time > f.maxTime) continue;
     if (f.onlyAsian && recipe.cuisine !== 'asiatica') continue;
+    if ((f.moment === 'comida' || f.moment === 'cena') && !fitsMeal(recipe, f.moment)) continue;
     const fits = recipeAllowed(recipe, profile, getIngredient);
     if (f.onlyFits && !fits) continue;
     if (q) {

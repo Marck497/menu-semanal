@@ -97,6 +97,7 @@ function pickRecipe(ctx, key, title) {
     priceCtx: ctx.derived.priceCtx,
     discarded: ctx.state.discarded,
     usedIds: used,
+    meal: parseSlotKey(key).meal,
     title,
     onPick: (recipeId) => ctx.actions.editPlan({ op: 'set', key, recipeId }, `${slotLabel(key)}: receta cambiada.`),
   });

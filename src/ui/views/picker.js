@@ -7,6 +7,8 @@
 import { h, mount } from '../dom.js';
 import { recipeAllowed } from '../../domain/profile.js';
 import { costPerServing } from '../../domain/pricing.js';
+import { fitsMeal, momentOf } from '../../domain/moments.js';
+import { MEAL_NAMES } from '../../domain/plan.js';
 import { RECIPE_TYPES } from '../../data/recipes.js';
 import { getIngredient } from '../../data/ingredients.js';
 import { euros } from '../format.js';
@@ -23,15 +25,16 @@ export function searchKey(s) {
  * @param {object} o.priceCtx
  * @param {readonly string[]} o.discarded
  * @param {Set<string>} o.usedIds        recetas que ya están en la semana
+ * @param {string} [o.meal]            'comida' o 'cena': las que encajan salen primero
  * @param {string} o.title
  * @param {(recipeId: string) => void} o.onPick
  */
-export function openRecipePicker({ recipes, profile, priceCtx, discarded, usedIds, title, onPick }) {
+export function openRecipePicker({ recipes, profile, priceCtx, discarded, usedIds, meal = null, title, onPick }) {
   const discardedSet = new Set(discarded);
   const options = recipes
     .filter((r) => !discardedSet.has(r.id) && recipeAllowed(r, profile, getIngredient))
-    .map((r) => ({ r, cost: costPerServing(r, priceCtx), key: searchKey(`${r.name} ${RECIPE_TYPES[r.type]}`) }))
-    .sort((a, b) => a.cost - b.cost || a.r.name.localeCompare(b.r.name, 'es'));
+    .map((r) => ({ r, cost: costPerServing(r, priceCtx), fits: !meal || fitsMeal(r, meal), key: searchKey(`${r.name} ${RECIPE_TYPES[r.type]}`) }))
+    .sort((a, b) => Number(b.fits) - Number(a.fits) || a.cost - b.cost || a.r.name.localeCompare(b.r.name, 'es'));
 
   const list = h('ul', { class: 'picker-list' });
   const search = h('input', {
@@ -48,7 +51,9 @@ export function openRecipePicker({ recipes, profile, priceCtx, discarded, usedId
       h('h2', null, title),
       h('button', { type: 'button', class: 'chip', onClick: () => dialog.close() }, 'Cerrar')),
     search,
-    h('p', { class: 'muted small' }, 'Solo recetas que encajan con tu perfil, de la más barata a la más cara por ración.'),
+    h('p', { class: 'muted small' }, meal
+      ? `Solo recetas que encajan con tu perfil. Primero las de ${MEAL_NAMES[meal].toLowerCase()}, de la más barata a la más cara; después el resto, que también puedes elegir.`
+      : 'Solo recetas que encajan con tu perfil, de la más barata a la más cara por ración.'),
     list);
 
   function fill() {
@@ -58,7 +63,7 @@ export function openRecipePicker({ recipes, profile, priceCtx, discarded, usedId
       mount(list, h('li', { class: 'muted' }, options.length === 0 ? 'Ninguna receta encaja con tu perfil.' : 'Nada coincide con la búsqueda.'));
       return;
     }
-    mount(list, shown.map(({ r, cost }) => h('li', null,
+    mount(list, shown.map(({ r, cost, fits }) => h('li', null,
       h('button', {
         type: 'button',
         class: 'picker-item',
@@ -70,6 +75,7 @@ export function openRecipePicker({ recipes, profile, priceCtx, discarded, usedId
       h('span', { class: 'picker-name' }, r.name),
       h('span', { class: 'muted small' }, [
         `${RECIPE_TYPES[r.type]} · ${r.time} min · ${euros(cost)}/ración`,
+        fits ? '' : ` · mejor para ${MEAL_NAMES[momentOf(r)].toLowerCase()}`,
         usedIds.has(r.id) ? ' · ya está en la semana' : '',
       ].join(''))))));
   }

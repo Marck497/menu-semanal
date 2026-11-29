@@ -13,6 +13,7 @@ import { AISLES, CHAIN_IDS } from '../data/chains.js';
 import { getIngredient, INGREDIENT_IDS } from '../data/ingredients.js';
 import { validateSpend, sanitizeSpend, SPEND_LIMITS } from '../domain/spend.js';
 import { sanitizeSwaps } from '../domain/swaps.js';
+import { sanitizeMoments, isMoment, MAX_MOMENTS } from '../domain/moments.js';
 import { todayIso } from '../domain/pricing.js';
 import { RECIPES, APPLIANCES, RECIPE_TYPES } from '../data/recipes.js';
 import {
@@ -77,6 +78,7 @@ export function initialState(defaultPantry = []) {
     collections: [],
     spend: [],
     swaps: [],
+    moments: {},
   };
 }
 
@@ -86,7 +88,20 @@ const UNDOABLE = new Set([
   'TOGGLE_FAVORITE', 'TOGGLE_DISCARD', 'SWIPE', 'SAVE_RECIPE', 'DELETE_RECIPE', 'REPLACE_IN_PLAN',
   'ADD_COLLECTION', 'RENAME_COLLECTION', 'DELETE_COLLECTION', 'TOGGLE_IN_COLLECTION',
   'ADD_SWAP', 'REMOVE_SWAP', 'ADD_SPEND', 'DELETE_SPEND', 'SET_OVERRIDES', 'CLEAR_OVERRIDE', 'TOGGLE_PANTRY', 'SET_PANTRY',
+  'SET_MOMENT',
 ]);
+
+function withMoment(moments, id, moment) {
+  if (moments[id] === moment) return moments;
+  if (!Object.hasOwn(moments, id) && Object.keys(moments).length >= MAX_MOMENTS) return moments;
+  return { ...moments, [id]: moment };
+}
+
+function withoutKey(obj, key) {
+  if (!Object.hasOwn(obj, key)) return obj;
+  const { [key]: _drop, ...rest } = obj;
+  return rest;
+}
 
 function mapPlanRecipes(plan, fn) {
   if (!plan) return plan;
@@ -208,7 +223,8 @@ export function reduce(state, action) {
       const exists = state.myRecipes.some((r) => r.id === v.recipe.id);
       if (!exists && state.myRecipes.length >= RECIPE_LIMITS.recipes) return state;
       const myRecipes = exists ? state.myRecipes.map((r) => (r.id === v.recipe.id ? v.recipe : r)) : [...state.myRecipes, v.recipe];
-      return { ...state, myRecipes };
+      const moments = isMoment(action.moment) ? withMoment(state.moments, v.recipe.id, action.moment) : state.moments;
+      return { ...state, myRecipes, moments };
     }
     case 'DELETE_RECIPE': {
       if (!state.myRecipes.some((r) => r.id === action.id)) return state;
@@ -219,7 +235,14 @@ export function reduce(state, action) {
         discarded: without(state.discarded, action.id),
         collections: state.collections.map((c) => ({ ...c, recipeIds: without(c.recipeIds, action.id) })),
         plan: mapPlanRecipes(state.plan, (v) => (v.recipeId === action.id ? null : v)),
+        moments: withoutKey(state.moments, action.id),
       };
+    }
+    case 'SET_MOMENT': {
+      if (!isMoment(action.moment) || !recipeExists(state, action.id)) return state;
+      if (state.moments[action.id] === action.moment) return state;
+      const moments = withMoment(state.moments, action.id, action.moment);
+      return moments === state.moments ? state : { ...state, moments };
     }
     case 'REPLACE_IN_PLAN': {
       if (!state.plan || !recipeExists(state, action.from) || !recipeExists(state, action.to)) return state;
@@ -385,6 +408,7 @@ export function loadState(raw, { normalizeProfile, defaultPantry, ingredientIds,
     collections: sanitizeCollections(raw.collections, recSet),
     spend: sanitizeSpend(raw.spend, { chainIds: CHAIN_IDS, today: todayIso() }),
     swaps: sanitizeSwaps(raw.swaps, ingSet),
+    moments: sanitizeMoments(raw.moments, recSet),
   };
 }
 

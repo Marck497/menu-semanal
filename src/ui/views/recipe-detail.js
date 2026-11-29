@@ -6,6 +6,7 @@ import { recipeNutrition } from '../../domain/nutrition.js';
 import { costPerServing } from '../../domain/pricing.js';
 import { whyNotAllowed, macroShares, searchKey } from '../../domain/user-recipes.js';
 import { substitutionDraft } from '../../domain/recipe-import.js';
+import { MOMENTS, momentOf } from '../../domain/moments.js';
 import { DIETS } from '../../domain/profile.js';
 import { DAYS, MEAL_NAMES, slotKeys, parseSlotKey, isRecipeSlot, isLeftoverSlot } from '../../domain/plan.js';
 import { RECIPE_TYPES, APPLIANCES } from '../../data/recipes.js';
@@ -107,7 +108,7 @@ function openSubstitute(ctx, recipe, fromId) {
             : `A partir de ahora, ${from.name.toLowerCase()} \u2192 ${ing.name.toLowerCase()} en todas las recetas.`, ctx.store.getState().swaps !== before);
           return;
         }
-        editDraft(substitutionDraft(recipe, fromId, ing.id, getIngredient, 1));
+        editDraft({ ...substitutionDraft(recipe, fromId, ing.id, getIngredient, 1), moment: momentOf(recipe) });
       },
     },
     h('span', { class: 'picker-name' }, ing.name),
@@ -140,6 +141,20 @@ function macroCard(n) {
       h('div', { class: 'm-f' }, h('dt', null, 'Grasa'), h('dd', null, `${n.fat} g`))),
     bar,
     h('p', { class: 'muted small' }, 'Valores aproximados de tablas de composición; orientativos.'));
+}
+
+function momentCard(ctx, recipe) {
+  const current = momentOf(recipe);
+  return h('section', { class: 'card stack-sm', 'aria-label': 'Momento del día' },
+    h('div', { class: 'row-between' },
+      h('h2', { class: 'card-title' }, 'Mejor para'),
+      h('div', { class: 'choices', role: 'group', 'aria-label': 'Mejor para' }, Object.entries(MOMENTS).map(([m, label]) => h('button', {
+        type: 'button',
+        class: ['chip', current === m && 'chip-on'],
+        'aria-pressed': current === m ? 'true' : 'false',
+        onClick: () => ctx.store.dispatch({ type: 'SET_MOMENT', id: recipe.id, moment: m }),
+      }, label)))),
+    h('p', { class: 'muted small' }, 'El generador pone en la comida solo platos de comida o de las dos, y en la cena solo de cena o de las dos. A mano puedes poner cualquier plato en cualquier hueco.'));
 }
 
 export function renderRecipeDetail(ctx, id) {
@@ -190,6 +205,7 @@ export function renderRecipeDetail(ctx, id) {
         title: 'El generador no la propondrá',
         onClick: () => ctx.store.dispatch({ type: 'TOGGLE_DISCARD', id }),
       }, discarded ? 'Volver a proponer' : 'No me interesa')),
+    momentCard(ctx, recipe),
     macroCard(n),
     h('section', { class: 'card stack-sm', 'aria-label': 'Ingredientes' },
       h('div', { class: 'row-between' },
@@ -217,7 +233,7 @@ export function renderRecipeDetail(ctx, id) {
     h('div', { class: 'row' },
       recipe.mine
         ? [
-          h('button', { type: 'button', class: 'btn', onClick: () => editDraft(null, state.myRecipes.find((r) => r.id === id) ?? recipe) }, 'Editar'),
+          h('button', { type: 'button', class: 'btn', onClick: () => editDraft(null, state.myRecipes.find((r) => r.id === id) ?? recipe, { moment: momentOf(recipe) }) }, 'Editar'),
           h('button', {
             type: 'button',
             class: 'btn btn-danger',

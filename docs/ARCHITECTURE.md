@@ -67,3 +67,7 @@ Compartir (solo lo no marcado):
 ## Cambios fijos de ingredientes
 
 `state.swaps = [{ from, to }]` (máx. 30, sin cadenas). `src/domain/swaps.js` los aplica al construir el recetario (base y propias) en `app.js`, así que generador, semana, precios, macros, lista y filtro de dieta ven la receta cambiada (`recipe.swapped` lo indica). Cantidad: se mantiene si las unidades son compatibles; si no, una cantidad típica por ración. La receta original no cambia: quitar la regla la devuelve. Se gestionan en Ajustes o desde "Cambiar" en una receta marcando "Siempre".
+
+### Comida o cena
+
+Cada receta tiene `moment`: `comida` (platos contundentes), `cena` (ligeros) o `ambos`. El recetario trae un valor de partida (`LUNCH_IDS` y `DINNER_IDS` en `src/data/recipes.js`; el resto, `ambos`) y las propias empiezan en `ambos`. La elección del usuario, en cualquier receta, va en `state.moments = { idReceta: momento }` (acción `SET_MOMENT`, se deshace, viaja en la copia) y `src/domain/moments.js` la aplica al construir el recetario en `app.js`. El generador solo pone en la comida recetas de `comida` o `ambos` y en la cena de `cena` o `ambos`; si no hay ninguna, usa cualquiera antes que dejar el hueco vacío. A mano se puede poner cualquier plato en cualquier hueco: el selector enseña primero las que encajan y marca el resto.

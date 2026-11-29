@@ -4,7 +4,8 @@
 //    descartadas.
 // 2. Prueba muchas combinaciones aleatorias ponderadas (más peso a favoritas y
 //    tipos preferidos), sin repetir receta y sin dos platos seguidos del mismo
-//    tipo cuando se puede evitar.
+//    tipo cuando se puede evitar. En la comida solo van recetas de comida o de
+//    ambos momentos; en la cena, de cena o de ambos (si no hay, cualquiera).
 // 3. Puntúa cada combinación: penalización fuerte por pasarse del presupuesto,
 //    premio por variedad, favoritas y tipos preferidos y, con "priorizar
 //    ahorro", premio por ticket más bajo.
@@ -14,6 +15,7 @@
 import { createRng, weightedIndex } from './rng.js';
 import { emptyPlan, slotKeys, parseSlotKey, isRecipeSlot, planNeeds } from './plan.js';
 import { recipeAllowed } from './profile.js';
+import { fitsMeal } from './moments.js';
 import { priceNeeds, weeklyBudget, round2 } from './pricing.js';
 
 export const DEFAULT_ATTEMPTS = 400;
@@ -63,6 +65,11 @@ export function generatePlan({
 
   const eligible = recipes.filter((r) => !discardedSet.has(r.id) && recipeAllowed(r, profile, getIngredient));
 
+  const byMeal = {
+    comida: eligible.filter((r) => fitsMeal(r, 'comida')),
+    cena: eligible.filter((r) => fitsMeal(r, 'cena')),
+  };
+
   const evaluate = (plan) => {
     const priced = priceNeeds(planNeeds(plan, getRecipe, profile.people), priceCtx, pantry);
     const used = Object.values(plan.slots).filter(isRecipeSlot).map((v) => byId.get(v.recipeId));
@@ -85,7 +92,6 @@ export function generatePlan({
     let w = 1;
     if (favSet.has(r.id)) w += 3;
     if (prefSet.has(r.type)) w += 1;
-    if (meal === 'comida' && r.light) w *= 0.3; // los platos ligeros encajan mejor en la cena
     return w;
   };
 
@@ -102,9 +108,13 @@ export function generatePlan({
         continue;
       }
       const { meal } = parseSlotKey(k);
-      let pool = eligible.filter((r) => !used.has(r.id) && r.type !== prevType);
+      // Primero recetas de ese momento (comida o cena); si no queda ninguna,
+      // cualquiera antes que dejar el hueco vacío.
+      const forMeal = byMeal[meal].length > 0 ? byMeal[meal] : eligible;
+      let pool = forMeal.filter((r) => !used.has(r.id) && r.type !== prevType);
+      if (pool.length === 0) pool = forMeal.filter((r) => !used.has(r.id));
       if (pool.length === 0) pool = eligible.filter((r) => !used.has(r.id));
-      if (pool.length === 0) pool = eligible;
+      if (pool.length === 0) pool = forMeal;
       const idx = weightedIndex(pool.map((r) => weightOf(r, meal)), rand);
       const r = pool[idx];
       plan.slots[k] = { recipeId: r.id, covers: 1, locked: false };

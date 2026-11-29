@@ -23,6 +23,7 @@ import { renderRecipes } from './ui/views/recipes.js';
 import { createPhotoStore } from './ui/photo.js';
 import { buildBackup, parseBackup, bytesToBase64 } from './domain/backup.js';
 import { applySwaps } from './domain/swaps.js';
+import { applyMoment } from './domain/moments.js';
 import { downloadJson } from './ui/share.js';
 import { APP_VERSION } from './version.js';
 
@@ -80,11 +81,11 @@ function currentRoute() {
 
 // Recetario completo (base + propias) con los cambios fijos de ingrediente
 // aplicados. Se recalcula solo si cambian las propias o los cambios.
-let recipeCache = { mine: null, swaps: null, list: RECIPES, byId: new Map(RECIPES.map((r) => [r.id, r])) };
+let recipeCache = { mine: null, swaps: null, moments: null, list: RECIPES, byId: new Map(RECIPES.map((r) => [r.id, r])) };
 function recipeCatalog(state) {
-  if (recipeCache.mine !== state.myRecipes || recipeCache.swaps !== state.swaps) {
-    const list = [...RECIPES, ...state.myRecipes].map((r) => applySwaps(r, state.swaps, getIngredient));
-    recipeCache = { mine: state.myRecipes, swaps: state.swaps, list, byId: new Map(list.map((r) => [r.id, r])) };
+  if (recipeCache.mine !== state.myRecipes || recipeCache.swaps !== state.swaps || recipeCache.moments !== state.moments) {
+    const list = [...RECIPES, ...state.myRecipes].map((r) => applyMoment(applySwaps(r, state.swaps, getIngredient), state.moments));
+    recipeCache = { mine: state.myRecipes, swaps: state.swaps, moments: state.moments, list, byId: new Map(list.map((r) => [r.id, r])) };
   }
   return recipeCache;
 }
