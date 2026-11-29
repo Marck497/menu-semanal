@@ -185,7 +185,7 @@ export function renderShopping(ctx) {
         checked: it.checked,
         onToggle: () => ctx.store.dispatch({ type: 'TOGGLE_CHECK', key: it.key }),
         name: it.name,
-        detail: it.custom ? 'Artículo propio' : `${it.detail} · necesitas ${it.need}${it.scarce ? ` · puede no estar en ${chain?.name ?? 'tu súper'}` : ''}`,
+        detail: it.custom ? 'Artículo propio' : [`${it.detail} · necesitas ${it.need}${it.scarce ? ` · puede no estar en ${chain?.name ?? 'tu súper'}` : ''}`, it.extraPacks > 0 ? `${it.extraPacks} de más sin pagar más` : '', it.saving > 0 ? `ahorras ${euros(it.saving)}` : ''].filter(Boolean).join(' · '),
         side: it.custom ? null : euros(it.cost),
         extra: it.custom
           ? h('button', {

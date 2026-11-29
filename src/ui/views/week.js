@@ -1,5 +1,6 @@
 // Vista de la semana: presupuesto, ticket, menú y desglose de precios.
 
+import { offerLineText } from '../../domain/offers.js';
 import { h } from '../dom.js';
 import {
   DAYS, MEAL_NAMES, MAX_COVERS, mealsFor, isRecipeSlot, isLeftoverSlot, parseSlotKey, planRecipeIds, setCovers,
@@ -216,7 +217,8 @@ function breakdown(ctx) {
           h('span', null, ing.name),
           h('span', { class: 'muted' }, line.inPantry
             ? `${quantity(line.need, ing.unit)} · en tu despensa`
-            : `${quantity(line.need, ing.unit)} · ${line.packs} × ${quantity(line.packQty, ing.unit)}`)),
+            : `${quantity(line.need, ing.unit)} · ${line.packs} × ${quantity(line.packQty, ing.unit)}`),
+          line.offer ? h('span', { class: 'offer-note' }, offerLineText(line, euros)) : null),
         h('div', { class: 'line-side' },
           h('span', null, line.inPantry ? '—' : euros(line.ticketCost)),
           h('span', {

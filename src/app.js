@@ -154,6 +154,7 @@ async function main() {
       overrides: state.overrides,
       today,
       getIngredient,
+      offers: state.offers,
     });
   }
 
