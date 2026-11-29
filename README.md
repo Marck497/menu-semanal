@@ -4,13 +4,13 @@ App para el móvil que genera un **menú semanal que cabe en tu presupuesto**, c
 
 ## Estado
 
-Fase 2 de 5: semana editable, sobras y lista de la compra.
+Fase 3 de 5: recetas (biblioteca, tarjetas, mis recetas con foto, colecciones e importar).
 
 | Fase | Contenido | Estado |
 | --- | --- | --- |
 | 1 | Esqueleto PWA, datos (67 ingredientes, 5 cadenas, 3 zonas, 40 recetas), precios, generador, onboarding, semana con ticket | Hecha |
 | 2 | Semana editable (añadir, cambiar, quitar, mover, fijar, deshacer), cocina una vez/come dos con sobras, lista de la compra por pasillos con casillas y artículos propios, compartir como texto o fichero importable | Hecha |
-| 3 | Recetas: biblioteca, macros, tarjetas deslizables, mis recetas, colecciones, importar | Pendiente |
+| 3 | Recetas: biblioteca con filtros, detalle con macros y coste, tarjetas deslizables, mis recetas con foto, cambiar un ingrediente (tu versión), colecciones, importar pegando texto | Hecha |
 | 4 | Gasto, despensa, precios editables, copia de seguridad, personalización | Pendiente |
 | 5 | Auditoría de seguridad y pruebas en dispositivos | Pendiente |
 
@@ -35,7 +35,7 @@ styles/app.css
 src/
   app.js          arranque, router, service worker
   data/           ingredientes, cadenas, zonas, recetas, pack de precios, claves
-  domain/         lógica pura y testeada: precios, generador, plan, lista de la compra, nutrición, validación
+  domain/         lógica pura y testeada: precios, generador, plan, lista de la compra, recetas propias, importación, nutrición, validación
   store/          IndexedDB, migraciones, estado con deshacer
   ui/             h() seguro, formato, vistas
 tests/            node --test

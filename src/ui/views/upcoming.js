@@ -3,7 +3,6 @@
 import { h } from '../dom.js';
 
 const UPCOMING = {
-  recetas: { title: 'Recetas', phase: 3, text: 'Biblioteca con filtros, tarjetas para deslizar, tus recetas con foto, colecciones e importar recetas pegando el texto.' },
   gasto: { title: 'Gasto', phase: 4, text: 'Apunta lo que gastas de verdad cada semana y compáralo con tu presupuesto y tu objetivo de ahorro.' },
 };
 

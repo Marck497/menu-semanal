@@ -154,3 +154,69 @@ test('loadState sanea lista de la compra, lista recibida y sobras guardadas', ()
   assert.equal(s.plan.slots['jue-cena'], null);
   assert.equal(loadState({ ...raw, received: { format: 'x' } }, LOAD).received, null);
 });
+
+test('favoritas, descartadas y tarjetas son excluyentes y se pueden deshacer', () => {
+  const store = createStore(initialState());
+  store.dispatch({ type: 'TOGGLE_FAVORITE', id: 'tortilla-patatas' });
+  store.dispatch({ type: 'TOGGLE_FAVORITE', id: 'no-existe' });
+  assert.deepEqual(store.getState().favorites, ['tortilla-patatas']);
+  store.dispatch({ type: 'SWIPE', id: 'tortilla-patatas', like: false });
+  assert.deepEqual([store.getState().favorites, store.getState().discarded], [[], ['tortilla-patatas']]);
+  store.undo();
+  assert.deepEqual([store.getState().favorites, store.getState().discarded], [['tortilla-patatas'], []]);
+});
+
+test('recetas propias: guardar, usar en el plan, sustituir y borrar con deshacer', () => {
+  const mine = { id: 'u-1', name: 'Mi tortilla', type: 'huevo', time: 20, needs: [['placa']], ingredients: [{ id: 'huevo', qty: 2 }], steps: [], origin: 'mine', mine: true, photo: false };
+  const plan = { meals: 'cena', slots: { ...emptyPlan('cena').slots, 'lun-cena': { recipeId: 'tortilla-patatas', covers: 2, locked: false } } };
+  const store = createStore({ ...initialState(), plan: { ...plan, slots: { ...plan.slots, 'mar-cena': { leftoverOf: 'lun-cena' } } } });
+  store.dispatch({ type: 'SAVE_RECIPE', recipe: { ...mine, id: 'tortilla-patatas' } });
+  assert.equal(store.getState().myRecipes.length, 0, 'no se puede pisar una receta base');
+  store.dispatch({ type: 'SAVE_RECIPE', recipe: mine });
+  assert.equal(store.getState().myRecipes[0].ingredients[0].qty, 2);
+  store.dispatch({ type: 'REPLACE_IN_PLAN', from: 'tortilla-patatas', to: 'u-1' });
+  assert.deepEqual(store.getState().plan.slots['lun-cena'], { recipeId: 'u-1', covers: 2, locked: false });
+  store.dispatch({ type: 'ADD_COLLECTION', id: 'c1', name: 'Mías', recipeId: 'u-1' });
+  store.dispatch({ type: 'TOGGLE_FAVORITE', id: 'u-1' });
+  store.dispatch({ type: 'DELETE_RECIPE', id: 'u-1' });
+  const s = store.getState();
+  assert.equal(s.myRecipes.length, 0);
+  assert.equal(s.plan.slots['lun-cena'], null);
+  assert.equal(s.plan.slots['mar-cena'], null, 'las sobras se van con la receta');
+  assert.deepEqual(s.collections[0].recipeIds, []);
+  assert.deepEqual(s.favorites, []);
+  store.undo();
+  assert.equal(store.getState().myRecipes.length, 1);
+  assert.equal(store.getState().plan.slots['lun-cena'].recipeId, 'u-1');
+});
+
+test('colecciones: crear, renombrar, añadir/quitar y borrar', () => {
+  const store = createStore(initialState());
+  store.dispatch({ type: 'ADD_COLLECTION', id: 'c1', name: '  Rápidas ' });
+  store.dispatch({ type: 'ADD_COLLECTION', id: 'BAD ID', name: 'x' });
+  store.dispatch({ type: 'TOGGLE_IN_COLLECTION', id: 'c1', recipeId: 'tortilla-patatas' });
+  store.dispatch({ type: 'TOGGLE_IN_COLLECTION', id: 'c1', recipeId: 'inventada' });
+  store.dispatch({ type: 'RENAME_COLLECTION', id: 'c1', name: 'Tápers' });
+  assert.deepEqual(store.getState().collections, [{ id: 'c1', name: 'Tápers', recipeIds: ['tortilla-patatas'] }]);
+  store.dispatch({ type: 'DELETE_COLLECTION', id: 'c1' });
+  assert.deepEqual(store.getState().collections, []);
+});
+
+test('loadState conserva recetas propias válidas y lo que las usa', () => {
+  const mine = { id: 'u-1', name: 'Mi tortilla', type: 'huevo', time: 20, needs: [['placa']], ingredients: [{ id: 'huevo', qty: 2 }], steps: [], origin: 'mine', mine: true, photo: true };
+  const raw = {
+    ...initialState(),
+    profile: BASE_PROFILE,
+    plan: { meals: 'cena', slots: { 'lun-cena': { recipeId: 'u-1', covers: 1, locked: true }, 'mar-cena': { recipeId: 'u-mala', covers: 1, locked: true } } },
+    myRecipes: [mine, { ...mine, id: 'u-mala', ingredients: [{ id: 'veneno', qty: 1 }] }],
+    favorites: ['u-1', 'u-mala'],
+    collections: [{ id: 'c1', name: 'Mías', recipeIds: ['u-1', 'u-mala'] }],
+  };
+  const s = loadState(raw, LOAD);
+  assert.deepEqual(s.myRecipes.map((r) => r.id), ['u-1']);
+  assert.equal(s.myRecipes[0].photo, true);
+  assert.equal(s.plan.slots['lun-cena'].recipeId, 'u-1');
+  assert.equal(s.plan.slots['mar-cena'], null);
+  assert.deepEqual(s.favorites, ['u-1']);
+  assert.deepEqual(s.collections[0].recipeIds, ['u-1']);
+});

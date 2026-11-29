@@ -9,7 +9,8 @@
 //  - Los hijos de tipo string se insertan como nodos de texto: nunca se
 //    interpretan como HTML.
 //  - Los eventos solo se aceptan como funciones (onClick: fn), nunca como texto.
-//  - Los atributos que cargan URLs solo aceptan https:, rutas relativas o '#…'.
+//  - Los atributos que cargan URLs solo aceptan https:, rutas relativas o '#…'
+//    (y <img src> también una URL blob: de este mismo origen, para las fotos).
 //  - No se aceptan atributos style ni srcdoc: los estilos van en clases CSS.
 
 const FORBIDDEN_ATTRS = new Set(['style', 'srcdoc', 'innerhtml', 'outerhtml']);
@@ -28,6 +29,11 @@ export function safeUrl(value) {
   throw new Error('URL no permitida');
 }
 
+/** URL blob: de este mismo origen (las crea URL.createObjectURL). */
+export function isLocalBlobUrl(value) {
+  return typeof value === 'string' && value.startsWith(`blob:${globalThis.location?.origin}/`);
+}
+
 export function h(tag, props, ...children) {
   const el = document.createElement(tag);
   if (props) {
@@ -44,6 +50,9 @@ export function h(tag, props, ...children) {
         for (const [dk, dv] of Object.entries(value)) el.dataset[dk] = String(dv);
       } else if (PROPS.has(key)) {
         el[key] = value;
+      } else if (tag === 'img' && lower === 'src' && isLocalBlobUrl(value)) {
+        // Fotos propias: URL blob: creada por la app (la CSP permite img-src blob:).
+        el.setAttribute('src', value);
       } else if (URL_ATTRS.has(lower)) {
         el.setAttribute(key, safeUrl(value));
       } else {

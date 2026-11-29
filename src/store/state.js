@@ -10,6 +10,20 @@ import {
   sanitizeShopping, validateShoppingList, cleanText, isShoppingKey, isCustomId, OTHER_AISLE, SHOPPING_LIMITS,
 } from '../domain/shopping.js';
 import { AISLES } from '../data/chains.js';
+import { getIngredient } from '../data/ingredients.js';
+import { RECIPES, APPLIANCES, RECIPE_TYPES } from '../data/recipes.js';
+import {
+  validateRecipe, sanitizeRecipes, sanitizeCollections, isCollectionId, RECIPE_LIMITS,
+} from '../domain/user-recipes.js';
+
+const RECIPE_CATALOG = Object.freeze({ getIngredient, applianceIds: Object.keys(APPLIANCES), typeIds: Object.keys(RECIPE_TYPES) });
+const BASE_IDS = new Set(RECIPES.map((r) => r.id));
+
+function recipeExists(state, id) {
+  return typeof id === 'string' && (BASE_IDS.has(id) || state.myRecipes.some((r) => r.id === id));
+}
+
+const without = (list, id) => list.filter((x) => x !== id);
 
 export const SCHEMA = 1;
 export const UNDO_LIMIT = 30;
@@ -28,11 +42,35 @@ export function initialState(defaultPantry = []) {
     seed: 1,
     shopping: { checked: {}, custom: [] },
     received: null,
+    myRecipes: [],
+    collections: [],
   };
 }
 
 // Acciones que se pueden deshacer.
-const UNDOABLE = new Set(['SET_PROFILE', 'SET_PLAN', 'TOGGLE_LOCK', 'EDIT_PLAN', 'SET_MEAL_MODE', 'REMOVE_CUSTOM']);
+const UNDOABLE = new Set([
+  'SET_PROFILE', 'SET_PLAN', 'TOGGLE_LOCK', 'EDIT_PLAN', 'SET_MEAL_MODE', 'REMOVE_CUSTOM',
+  'TOGGLE_FAVORITE', 'TOGGLE_DISCARD', 'SWIPE', 'SAVE_RECIPE', 'DELETE_RECIPE', 'REPLACE_IN_PLAN',
+  'ADD_COLLECTION', 'RENAME_COLLECTION', 'DELETE_COLLECTION', 'TOGGLE_IN_COLLECTION',
+]);
+
+function mapPlanRecipes(plan, fn) {
+  if (!plan) return plan;
+  const slots = {};
+  for (const [k, v] of Object.entries(plan.slots)) slots[k] = isRecipeSlot(v) ? fn(v) : v;
+  return normalizePlan({ meals: plan.meals, slots });
+}
+
+function updateCollection(state, id, fn) {
+  let changed = false;
+  const collections = state.collections.map((c) => {
+    if (c.id !== id) return c;
+    const next = fn(c);
+    if (next !== c) changed = true;
+    return next;
+  });
+  return changed ? { ...state, collections } : state;
+}
 
 function withShopping(state, shopping) {
   return { ...state, shopping: { ...state.shopping, ...shopping } };
@@ -101,6 +139,83 @@ export function reduce(state, action) {
     }
     case 'CLEAR_RECEIVED':
       return state.received ? { ...state, received: null } : state;
+
+    // --- Recetas ---
+    case 'TOGGLE_FAVORITE': {
+      if (!recipeExists(state, action.id)) return state;
+      const fav = state.favorites.includes(action.id);
+      return {
+        ...state,
+        favorites: fav ? without(state.favorites, action.id) : [...state.favorites, action.id],
+        discarded: fav ? state.discarded : without(state.discarded, action.id),
+      };
+    }
+    case 'TOGGLE_DISCARD': {
+      if (!recipeExists(state, action.id)) return state;
+      const dis = state.discarded.includes(action.id);
+      return {
+        ...state,
+        discarded: dis ? without(state.discarded, action.id) : [...state.discarded, action.id],
+        favorites: dis ? state.favorites : without(state.favorites, action.id),
+      };
+    }
+    case 'SWIPE': {
+      // Tarjetas: derecha = me gusta (favorita), izquierda = no me interesa.
+      if (!recipeExists(state, action.id)) return state;
+      const favorites = without(state.favorites, action.id);
+      const discarded = without(state.discarded, action.id);
+      return action.like
+        ? { ...state, favorites: [...favorites, action.id], discarded }
+        : { ...state, favorites, discarded: [...discarded, action.id] };
+    }
+    case 'SAVE_RECIPE': {
+      const v = validateRecipe({ ...action.recipe, perServing: true }, RECIPE_CATALOG);
+      if (!v.ok) return state;
+      const exists = state.myRecipes.some((r) => r.id === v.recipe.id);
+      if (!exists && state.myRecipes.length >= RECIPE_LIMITS.recipes) return state;
+      const myRecipes = exists ? state.myRecipes.map((r) => (r.id === v.recipe.id ? v.recipe : r)) : [...state.myRecipes, v.recipe];
+      return { ...state, myRecipes };
+    }
+    case 'DELETE_RECIPE': {
+      if (!state.myRecipes.some((r) => r.id === action.id)) return state;
+      return {
+        ...state,
+        myRecipes: state.myRecipes.filter((r) => r.id !== action.id),
+        favorites: without(state.favorites, action.id),
+        discarded: without(state.discarded, action.id),
+        collections: state.collections.map((c) => ({ ...c, recipeIds: without(c.recipeIds, action.id) })),
+        plan: mapPlanRecipes(state.plan, (v) => (v.recipeId === action.id ? null : v)),
+      };
+    }
+    case 'REPLACE_IN_PLAN': {
+      if (!state.plan || !recipeExists(state, action.from) || !recipeExists(state, action.to)) return state;
+      if (!Object.values(state.plan.slots).some((v) => isRecipeSlot(v) && v.recipeId === action.from)) return state;
+      return { ...state, plan: mapPlanRecipes(state.plan, (v) => (v.recipeId === action.from ? { ...v, recipeId: action.to } : v)) };
+    }
+    case 'ADD_COLLECTION': {
+      const name = cleanText(action.name, RECIPE_LIMITS.collectionName);
+      if (!name || !isCollectionId(action.id) || state.collections.length >= RECIPE_LIMITS.collections) return state;
+      if (state.collections.some((c) => c.id === action.id)) return state;
+      const recipeIds = recipeExists(state, action.recipeId) ? [action.recipeId] : [];
+      return { ...state, collections: [...state.collections, { id: action.id, name, recipeIds }] };
+    }
+    case 'RENAME_COLLECTION': {
+      const name = cleanText(action.name, RECIPE_LIMITS.collectionName);
+      if (!name) return state;
+      return updateCollection(state, action.id, (c) => (c.name === name ? c : { ...c, name }));
+    }
+    case 'DELETE_COLLECTION': {
+      const collections = state.collections.filter((c) => c.id !== action.id);
+      return collections.length === state.collections.length ? state : { ...state, collections };
+    }
+    case 'TOGGLE_IN_COLLECTION': {
+      if (!recipeExists(state, action.recipeId)) return state;
+      return updateCollection(state, action.id, (c) => {
+        if (c.recipeIds.includes(action.recipeId)) return { ...c, recipeIds: without(c.recipeIds, action.recipeId) };
+        if (c.recipeIds.length >= RECIPE_LIMITS.collectionRecipes) return c;
+        return { ...c, recipeIds: [...c.recipeIds, action.recipeId] };
+      });
+    }
     case 'SET_THEME':
       if (!Object.hasOwn(THEMES, action.theme)) return state;
       return { ...state, settings: { ...state.settings, theme: action.theme } };
@@ -165,7 +280,8 @@ export function loadState(raw, { normalizeProfile, defaultPantry, ingredientIds,
   const profileResult = raw.profile ? normalizeProfile(raw.profile) : null;
   const profile = profileResult?.ok ? profileResult.profile : null;
   const ingSet = new Set(ingredientIds);
-  const recSet = new Set(recipeIds);
+  const myRecipes = sanitizeRecipes(raw.myRecipes, RECIPE_CATALOG);
+  const recSet = new Set([...recipeIds, ...myRecipes.map((r) => r.id)]);
   const idList = (v, allowed) => (Array.isArray(v) ? v.filter((x) => typeof x === 'string' && allowed.has(x)) : []);
 
   return {
@@ -180,6 +296,8 @@ export function loadState(raw, { normalizeProfile, defaultPantry, ingredientIds,
     seed: Number.isInteger(raw.seed) && raw.seed > 0 ? raw.seed : 1,
     shopping: sanitizeShopping(raw.shopping, AISLES),
     received: loadReceived(raw.received),
+    myRecipes,
+    collections: sanitizeCollections(raw.collections, recSet),
   };
 }
 

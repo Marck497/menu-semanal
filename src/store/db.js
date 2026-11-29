@@ -40,6 +40,10 @@ export async function openDB(idb = globalThis.indexedDB, name = DB_NAME) {
       tx.objectStore(store).delete(key);
       return done(tx);
     },
+    async keys(store) {
+      const tx = db.transaction(store, 'readonly');
+      return promisify(tx.objectStore(store).getAllKeys());
+    },
     /** Borra todos los datos de todos los almacenes. */
     async clearAll() {
       const names = Object.values(STORES);

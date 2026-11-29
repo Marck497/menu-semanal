@@ -39,3 +39,13 @@ Compartir (solo lo no marcado):
 
 - **Texto por pasillos**: hoja de compartir del sistema (Web Share) o portapapeles; si ninguno está disponible, se muestra el texto para copiarlo a mano.
 - **Fichero** `lista-compra-AAAA-MM-DD.json`, formato `menu-semanal/shopping-list` v1: `{ format, version, createdAt, chain, items: [{ aisle, text, detail }] }`. Otra instalación lo importa desde Compra → Importar lista y aparece como "Lista recibida" (con sus propias casillas; no toca el menú).
+
+## Recetas
+
+- **Recetario** = recetas base (`src/data/recipes.js`) + recetas propias (`state.myRecipes`). El generador, la semana, la lista y los precios usan las dos por igual.
+- **Recetas propias** (`src/domain/user-recipes.js`): ids `u-<uuid>`, solo ingredientes del catálogo (así tienen precio, pasillo y macros), cantidades guardadas por ración, máx. 200 recetas, 30 ingredientes y 30 pasos. `validateRecipe` se aplica al guardar, en el reducer y al cargar.
+- **Cambiar un ingrediente**: desde el detalle, "Cambiar" crea un borrador con `substitutionDraft` (mantiene la cantidad si las unidades son compatibles; si no, propone una y la marca para revisar). Al guardar se crea "tu versión" y, si la original está en la semana, se sustituye allí (`REPLACE_IN_PLAN`, conserva sobras y fijado).
+- **Importar pegando texto** (`src/domain/recipe-import.js`): análisis local de título, raciones, tiempo, ingredientes y pasos. Cada línea se relaciona con el catálogo por palabras clave (la más larga gana) y convierte unidades (kg, l, cucharadas, latas, piezas…). Sal y agua se quitan; lo no reconocido se marca para elegir o quitar antes de guardar. No hay red.
+- **Fotos**: JPEG/PNG/WebP elegidos por el usuario, recodificados en `<canvas>` a JPEG ≤1280 px (sin EXIF ni GPS), guardados como Blob en el almacén `photos` y mostrados con URL `blob:`. Las fotos de recetas borradas se eliminan al siguiente arranque (así "Deshacer" puede recuperar la receta con su foto).
+- **Favoritas / descartadas**: excluyentes. Las tarjetas (Descubrir) mandan a una u otra; las descartadas no las propone el generador. Todo se puede deshacer.
+- **Colecciones**: `{ id, name, recipeIds }`, máx. 50.
