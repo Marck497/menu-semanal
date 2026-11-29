@@ -246,7 +246,7 @@ input[type="text"], input[type="number"], select {
 .badge { font-size: 0.72rem; border-radius: 999px; padding: 1px 8px; margin-top: 2px; white-space: nowrap; }
 .badge-manual, .badge-real { background: var(--verde-suave); color: var(--verde); }
 .badge-otra-zona, .badge-indice { background: var(--azul-suave); color: var(--azul); }
-.badge-estimado { background: var(--ambar-suave); color: var(--ambar); }
+.badge-estimado, .badge-media { background: var(--ambar-suave); color: var(--ambar); }
 .badge-stale { background: var(--tomate-suave); color: var(--tomate); }
 
 /* Navegación inferior */
