@@ -1,3 +1,50 @@
 # Menú semanal
 
-Menú semanal con presupuesto y lista de la compra. PWA local y privada.
+App para el móvil que genera un **menú semanal que cabe en tu presupuesto**, con el ticket estimado para tu supermercado y tu zona. Es una PWA: se instala desde el navegador, funciona sin conexión y **todo se queda en tu dispositivo**. Sin cuentas, sin servidor, sin analítica y sin dependencias.
+
+## Estado
+
+Fase 1 de 5: base, datos, generador y presupuesto.
+
+| Fase | Contenido | Estado |
+| --- | --- | --- |
+| 1 | Esqueleto PWA, datos (66 ingredientes, 5 cadenas, 3 zonas, 40 recetas), precios, generador, onboarding, semana con ticket | Hecha |
+| 2 | Semana editable, cocina una vez/come dos, lista de la compra por pasillos, exportar la lista | Pendiente |
+| 3 | Recetas: biblioteca, macros, tarjetas deslizables, mis recetas, colecciones, importar | Pendiente |
+| 4 | Gasto, despensa, precios editables, copia de seguridad, personalización | Pendiente |
+| 5 | Auditoría de seguridad y pruebas en dispositivos | Pendiente |
+
+Cadenas: Mercadona, Lidl, Dia, Carrefour y Eroski. Zonas: Madrid, Cáceres y Badajoz.
+
+## Probar en local
+
+Hace falta Node 22 o superior. No hay nada que instalar.
+
+```sh
+npm run serve      # http://127.0.0.1:8080/
+npm run check      # control de seguridad + manifiesto del service worker + tests
+```
+
+Si cambias cualquier fichero de `src/`, `styles/`, `icons/`, `index.html`, `manifest.webmanifest` o `sw.js`, regenera la lista de precache con `npm run build:sw` (CI falla si se te olvida).
+
+## Estructura
+
+```
+index.html, manifest.webmanifest, sw.js, precache-manifest.js
+styles/app.css
+src/
+  app.js          arranque, router, service worker
+  data/           ingredientes, cadenas, zonas, recetas, pack de precios, claves
+  domain/         lógica pura y testeada: precios, generador, plan, nutrición, validación
+  store/          IndexedDB, migraciones, estado con deshacer
+  ui/             h() seguro, formato, vistas
+tests/            node --test
+tools/            control de seguridad, manifiesto del service worker, servidor local
+docs/             arquitectura, seguridad y precios
+```
+
+Más detalle en [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/SECURITY.md](docs/SECURITY.md) y [docs/PRICES.md](docs/PRICES.md).
+
+## Despliegue
+
+Cada push a `main` pasa las comprobaciones y publica en GitHub Pages solo los ficheros de la app (no los tests ni las herramientas). Hay que activar Pages una vez en **Settings → Pages → Source: GitHub Actions**.

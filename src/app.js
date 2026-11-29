@@ -1,0 +1,274 @@
+// Arranque de la app: base de datos, estado, precios, router y service worker.
+
+import { h, mount, serviceWorkerUrl } from './ui/dom.js';
+import { openDB } from './store/db.js';
+import { createStore, initialState, loadState } from './store/state.js';
+import { CHAINS, CHAIN_IDS, getChain } from './data/chains.js';
+import { ZONE_IDS } from './data/zones.js';
+import { INGREDIENTS, INGREDIENT_IDS, getIngredient } from './data/ingredients.js';
+import { RECIPES, APPLIANCES, RECIPE_TYPES, getBaseRecipe } from './data/recipes.js';
+import bundledPack from './data/prices.js';
+import { PRICE_KEYS } from './data/keys.js';
+import { normalizeProfile } from './domain/profile.js';
+import { verifyEnvelope, parsePricePack } from './domain/validate.js';
+import { createPriceContext, priceNeeds, weeklyBudget, todayIso, packAgeDays } from './domain/pricing.js';
+import { planNeeds } from './domain/plan.js';
+import { generatePlan } from './domain/generator.js';
+import { renderOnboarding } from './ui/views/onboarding.js';
+import { renderWeek } from './ui/views/week.js';
+import { renderSettings } from './ui/views/settings.js';
+import { renderUpcoming } from './ui/views/upcoming.js';
+
+// No dejamos que otra web nos meta en un iframe (la CSP en <meta> no admite
+// frame-ancestors, así que lo comprobamos aquí).
+if (window.top !== window.self) {
+  document.body.textContent = 'Esta app no se puede abrir dentro de otra página.';
+  throw new Error('framed');
+}
+
+const CATALOG = Object.freeze({
+  chainIds: CHAIN_IDS,
+  zoneIds: ZONE_IDS,
+  ingredientIds: INGREDIENT_IDS,
+  applianceIds: Object.keys(APPLIANCES),
+  typeIds: Object.keys(RECIPE_TYPES),
+  getIngredient,
+});
+const DEFAULT_PANTRY = INGREDIENTS.filter((i) => i.pantry).map((i) => i.id);
+const normalize = (p) => normalizeProfile(p, CATALOG);
+
+const TABS = [
+  { id: 'semana', label: 'Semana' },
+  { id: 'compra', label: 'Compra' },
+  { id: 'recetas', label: 'Recetas' },
+  { id: 'gasto', label: 'Gasto' },
+  { id: 'ajustes', label: 'Ajustes' },
+];
+
+async function loadPack() {
+  if (bundledPack === null) return { kind: 'none' };
+  const verified = await verifyEnvelope(bundledPack, PRICE_KEYS);
+  if (!verified.ok) return { kind: 'invalid', error: verified.error };
+  const parsed = parsePricePack(verified.payload, CATALOG);
+  if (!parsed.ok) return { kind: 'invalid', error: parsed.error };
+  return { kind: 'ok', pack: parsed.pack, warnings: parsed.warnings };
+}
+
+function applyTheme(theme) {
+  const root = document.documentElement;
+  if (theme === 'light' || theme === 'dark') root.dataset.theme = theme;
+  else delete root.dataset.theme;
+}
+
+function currentRoute() {
+  const m = /^#\/([a-z]+)$/.exec(location.hash);
+  return m ? m[1] : 'semana';
+}
+
+async function main() {
+  const root = document.getElementById('app');
+  let db = null;
+  try {
+    db = await openDB();
+  } catch {
+    mount(root, h('p', { class: 'banner banner-warn' }, 'No se puede guardar nada en este navegador (IndexedDB no disponible o bloqueado). Prueba fuera del modo privado.'));
+    return;
+  }
+
+  const raw = await db.get('state', 'app').catch(() => null);
+  const startState = loadState(raw, {
+    normalizeProfile: normalize,
+    defaultPantry: DEFAULT_PANTRY,
+    ingredientIds: INGREDIENT_IDS,
+    recipeIds: RECIPES.map((r) => r.id),
+  });
+
+  // Guardado inmediato tras cada cambio. Si ya hay una escritura en curso, se
+  // guarda el último estado al terminar (nunca se pierde el último cambio ni se
+  // escriben estados viejos encima de nuevos).
+  let saving = false;
+  let pending = null;
+  async function save(state) {
+    pending = state;
+    if (saving) return;
+    saving = true;
+    while (pending) {
+      const s = pending;
+      pending = null;
+      try {
+        await db.put('state', 'app', s);
+      } catch {
+        showToast('No se han podido guardar los cambios.');
+      }
+    }
+    saving = false;
+  }
+  const store = createStore(startState, save);
+
+  const packResult = await loadPack();
+  const today = todayIso();
+  const packStatus = packResult.kind === 'ok'
+    ? { ...packResult, age: packAgeDays(packResult.pack, today) }
+    : packResult;
+  const pack = packResult.kind === 'ok' ? packResult.pack : null;
+
+  let lastGeneration = null;
+
+  function priceContextFor(state) {
+    return createPriceContext({
+      chain: getChain(state.profile.chainId),
+      zoneId: state.profile.zoneId,
+      chains: CHAINS,
+      zoneIds: ZONE_IDS,
+      pack,
+      overrides: state.overrides,
+      today,
+      getIngredient,
+    });
+  }
+
+  function regenerate(state = store.getState()) {
+    const result = generatePlan({
+      recipes: RECIPES,
+      profile: state.profile,
+      currentPlan: state.plan,
+      favorites: state.favorites,
+      discarded: state.discarded,
+      priceCtx: priceContextFor(state),
+      pantry: new Set(state.pantry),
+      getIngredient,
+      seed: state.seed,
+    });
+    lastGeneration = result;
+    store.dispatch({ type: 'SET_PLAN', plan: result.plan });
+  }
+
+  const actions = {
+    regenerate: () => regenerate(),
+    saveProfile(input) {
+      const result = normalize(input);
+      if (!result.ok) return result;
+      store.dispatch({ type: 'SET_PROFILE', profile: result.profile });
+      regenerate(store.getState());
+      if (navigator.storage?.persist) navigator.storage.persist().catch(() => {});
+      location.hash = '#/semana';
+      return result;
+    },
+    async clearAll() {
+      await db.clearAll();
+      store.dispatch({ type: 'RESET', state: initialState(DEFAULT_PANTRY) });
+      location.hash = '#/semana';
+      showToast('Datos borrados.');
+    },
+  };
+
+  // Derivados que dependen del estado: se recalculan en cada render.
+  function derive(state) {
+    const priceCtx = priceContextFor(state);
+    const needs = planNeeds(state.plan, getBaseRecipe, state.profile.people);
+    return {
+      priceCtx,
+      priced: priceNeeds(needs, priceCtx, new Set(state.pantry)),
+      weekly: weeklyBudget(state.profile),
+      packStatus,
+      lastGeneration,
+    };
+  }
+
+  const mainEl = document.getElementById('main');
+  const nav = document.getElementById('tabs');
+  let lastRoute = null;
+
+  function render() {
+    const state = store.getState();
+    applyTheme(state.settings.theme);
+    let route = currentRoute();
+    const needsProfile = !state.profile || !state.plan;
+    if (needsProfile && route !== 'ajustes') route = 'perfil';
+
+    const ctx = { state, store, actions, getRecipe: getBaseRecipe };
+    let view;
+    if (route === 'perfil') view = renderOnboarding(ctx);
+    else if (route === 'ajustes') view = renderSettings({ ...ctx, derived: { packStatus } });
+    else if (route === 'semana') view = renderWeek({ ...ctx, derived: derive(state) });
+    else if (route === 'compra' || route === 'recetas' || route === 'gasto') view = renderUpcoming(route);
+    else view = renderWeek({ ...ctx, derived: derive(state) });
+
+    const scroll = window.scrollY;
+    mount(mainEl, view);
+    if (route === lastRoute) window.scrollTo(0, scroll);
+    else window.scrollTo(0, 0);
+    lastRoute = route;
+
+    mount(nav, TABS.map((t) => h('a', {
+      href: `#/${t.id}`,
+      class: ['tab', route === t.id && 'is-active'],
+      'aria-current': route === t.id ? 'page' : null,
+    }, t.label)));
+    nav.hidden = needsProfile;
+  }
+
+  store.subscribe(render);
+  window.addEventListener('hashchange', render);
+  render();
+  registerServiceWorker();
+}
+
+function showToast(text) {
+  const el = document.getElementById('toast');
+  el.textContent = text;
+  el.hidden = false;
+  setTimeout(() => { el.hidden = true; }, 3500);
+}
+
+// --- Service worker -------------------------------------------------------
+// Las versiones que solo cambian datos (precios) se aplican solas en el
+// siguiente arranque. Las que cambian código piden confirmación.
+
+function askVersion(worker) {
+  return new Promise((resolve) => {
+    const channel = new MessageChannel();
+    const timer = setTimeout(() => resolve(null), 3000);
+    channel.port1.onmessage = (ev) => { clearTimeout(timer); resolve(ev.data); };
+    worker.postMessage({ type: 'GET_VERSION' }, [channel.port2]);
+  });
+}
+
+async function handleWaiting(worker) {
+  const active = navigator.serviceWorker.controller;
+  const [next, current] = await Promise.all([askVersion(worker), active ? askVersion(active) : null]);
+  if (next && current && next.codeHash === current.codeHash) {
+    worker.postMessage({ type: 'SKIP_WAITING' });
+    return;
+  }
+  const banner = document.getElementById('update');
+  mount(banner,
+    h('span', null, 'Hay una versión nueva de la app.'),
+    h('button', {
+      type: 'button',
+      class: 'btn btn-primary',
+      onClick: () => {
+        navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true });
+        worker.postMessage({ type: 'SKIP_WAITING' });
+      },
+    }, 'Actualizar'));
+  banner.hidden = false;
+}
+
+async function registerServiceWorker() {
+  if (!('serviceWorker' in navigator)) return;
+  try {
+    const reg = await navigator.serviceWorker.register(serviceWorkerUrl(), { scope: './' });
+    if (reg.waiting && navigator.serviceWorker.controller) handleWaiting(reg.waiting);
+    reg.addEventListener('updatefound', () => {
+      const w = reg.installing;
+      w?.addEventListener('statechange', () => {
+        if (w.state === 'installed' && navigator.serviceWorker.controller) handleWaiting(w);
+      });
+    });
+  } catch {
+    // Sin service worker la app funciona igual, solo que no offline.
+  }
+}
+
+main();

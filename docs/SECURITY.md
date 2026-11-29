@@ -1,0 +1,41 @@
+# Seguridad y privacidad
+
+La defensa principal es que no hay nada que atacar remotamente: sin backend, sin cuentas y con `connect-src 'none'` la app no puede enviar datos aunque tuviera un fallo. El resto se centra en que ningún dato importado pueda ejecutar código.
+
+## Content Security Policy
+
+En `index.html` (GitHub Pages no permite cabeceras propias):
+
+```
+default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:;
+manifest-src 'self'; worker-src 'self'; connect-src 'none';
+base-uri 'none'; form-action 'none';
+require-trusted-types-for 'script'; trusted-types menu-sw
+```
+
+- Sin `'unsafe-inline'` ni `'unsafe-eval'`: ni scripts, ni estilos, ni eventos en línea.
+- Trusted Types: el navegador (Chromium) rechaza asignar texto a `innerHTML` y similares. La única política, `menu-sw`, solo admite la URL `./sw.js` para registrar el service worker.
+- `frame-ancestors` no funciona en `<meta>`: la app se niega a arrancar dentro de un iframe.
+- Los valores dinámicos de estilo se pasan con variables CSS (`style.setProperty`), que la CSP permite.
+
+## Amenazas y mitigación
+
+| Amenaza | Mitigación |
+| --- | --- |
+| XSS desde un pack, una receta importada o una copia | DOM solo con `h()` y `textContent`; Trusted Types; `tools/check-security.mjs` rechaza `innerHTML`, `eval`, `new Function`, `document.write`… |
+| Pack de precios manipulado | Firma Ed25519 verificada con WebCrypto contra las claves de `src/data/keys.js`; validación por lista blanca; límites de tamaño y rango |
+| Claves `__proto__`/`constructor` en JSON | Se ignoran; se construyen objetos nuevos |
+| Fichero gigante | 2 MB por pack |
+| Enlaces externos | `safeUrl()` solo admite `https:`, rutas relativas y anclas; se abren con `rel="noopener noreferrer"` |
+| Repo o despliegue comprometido | Acciones de CI fijadas por hash; el código nuevo no se activa sin que el usuario acepte; packs firmados |
+| Datos guardados corruptos | `loadState` valida y descarta lo que no cuadra |
+
+## Control en CI
+
+`npm run check` ejecuta:
+
+1. `tools/check-security.mjs`: APIs prohibidas, APIs de red fuera del service worker, URLs externas no permitidas, CSP de `index.html`, código en línea, recursos externos en CSS.
+2. `tools/build-sw-manifest.mjs --check`: la lista de precache está al día.
+3. Los tests (`node --test`), que incluyen casos de validación hostil.
+
+Es un control simple a propósito: complementa la revisión, no la sustituye.
