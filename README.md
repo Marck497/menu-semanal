@@ -8,7 +8,7 @@ Fase 1 de 5: base, datos, generador y presupuesto.
 
 | Fase | Contenido | Estado |
 | --- | --- | --- |
-| 1 | Esqueleto PWA, datos (66 ingredientes, 5 cadenas, 3 zonas, 40 recetas), precios, generador, onboarding, semana con ticket | Hecha |
+| 1 | Esqueleto PWA, datos (67 ingredientes, 5 cadenas, 3 zonas, 40 recetas), precios, generador, onboarding, semana con ticket | Hecha |
 | 2 | Semana editable, cocina una vez/come dos, lista de la compra por pasillos, exportar la lista | Pendiente |
 | 3 | Recetas: biblioteca, macros, tarjetas deslizables, mis recetas, colecciones, importar | Pendiente |
 | 4 | Gasto, despensa, precios editables, copia de seguridad, personalización | Pendiente |

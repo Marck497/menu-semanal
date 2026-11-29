@@ -27,7 +27,7 @@ La clave pública correspondiente va en `src/data/keys.js` (`{ [keyId]: 'clave r
   "version": 1,
   "id": "2026-11-28",
   "generatedAt": "2026-11-28T06:00:00Z",
-  "source": { "summary": "…", "license": "ODbL-1.0", "attribution": "…", "url": "https://…" },
+  "source": { "summary": "…", "license": "…", "attribution": "…", "url": "https://…" },
   "currency": "EUR",
   "zones": ["mad", "cac", "bad"],
   "chains": {
