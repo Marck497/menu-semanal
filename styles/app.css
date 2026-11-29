@@ -567,3 +567,10 @@ input[type="date"] { font: inherit; min-height: 44px; padding: 0 8px; border-rad
 .badge-offer { background: var(--ambar-suave); color: var(--ambar); }
 .offer-note { color: var(--ambar); font-size: 0.85em; font-weight: 600; }
 .offer-form { border: 1px dashed var(--borde); border-radius: var(--radio); padding: 10px 12px; }
+
+/* Escanear ticket */
+.scan-line { padding: 10px 0; border-bottom: 1px solid var(--borde); }
+.scan-line select { max-width: 100%; }
+.scan-tips { padding-left: 1.2em; margin: 0; }
+.ocr-progress { width: 100%; height: 10px; accent-color: var(--verde); }
+.ocr-text { white-space: pre-wrap; word-break: break-word; font-size: 0.85rem; max-height: 50vh; overflow: auto; margin: 8px 0 0; }

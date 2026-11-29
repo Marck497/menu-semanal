@@ -12,6 +12,7 @@ Las 5 fases están hechas. La auditoría de seguridad está en [docs/AUDIT.md](d
 | 2 | Semana editable (añadir, cambiar, quitar, mover, fijar, deshacer), cocina una vez/come dos con sobras, lista de la compra por pasillos con casillas y artículos propios, compartir como texto o fichero importable | Hecha |
 | 3 | Recetas: biblioteca con filtros, detalle con macros y coste, tarjetas deslizables, mis recetas con foto, cambiar un ingrediente (tu versión), colecciones, importar pegando texto | Hecha |
 | 4 | Gasto semanal con gráfica frente al presupuesto, tickets que afinan precios, precios editables, despensa, copia de seguridad JSON (con fotos) y restauración, personalización (color, letra, vista compacta, orden de pestañas), cambios fijos de ingredientes en todas las recetas | Hecha |
+| Extra | Escanear tickets con la cámara: OCR dentro del móvil, revisión antes de guardar, precios y ofertas del ticket ([docs/OCR.md](docs/OCR.md)) | Hecha |
 | 5 | Auditoría de seguridad (enlaces, service worker con hashes, token de CI, Dependabot, fuzzing de importaciones) y lista de pruebas en Android | Hecha |
 
 Cadenas: Mercadona, Lidl, Dia, Carrefour y Eroski. Zonas: Madrid, Cáceres y Badajoz.
@@ -35,10 +36,12 @@ styles/app.css
 src/
   app.js          arranque, router, service worker
   data/           ingredientes, cadenas, zonas, recetas, pack de precios, claves
+  ocr/            worker del OCR de tickets (sin red tras cargar)
   domain/         lógica pura y testeada: precios, generador, plan, lista de la compra, recetas propias, importación, nutrición, validación
   store/          IndexedDB, migraciones, estado con deshacer
   ui/             h() seguro, formato, vistas
 tests/            node --test
+vendor/tesseract/ motor de OCR (WASM) y modelo de español, versión fijada; solo se descarga si se usa
 tools/            control de seguridad, manifiesto del service worker, servidor local
 docs/             arquitectura, seguridad y precios
 ```

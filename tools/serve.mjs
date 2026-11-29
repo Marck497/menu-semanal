@@ -18,6 +18,8 @@ const TYPES = {
   '.png': 'image/png',
   '.webmanifest': 'application/manifest+json',
   '.json': 'application/json',
+  '.wasm': 'application/wasm',
+  '.gz': 'application/gzip',
 };
 
 createServer(async (req, res) => {
