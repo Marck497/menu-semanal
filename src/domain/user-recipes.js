@@ -235,10 +235,11 @@ export function filterRecipes(recipes, f, { profile, favorites, discarded, price
     if (!f.showDiscarded && isDiscarded) continue;
     if (types.size > 0 && !types.has(recipe.type)) continue;
     if (f.maxTime && recipe.time > f.maxTime) continue;
+    if (f.onlyAsian && recipe.cuisine !== 'asiatica') continue;
     const fits = recipeAllowed(recipe, profile, getIngredient);
     if (f.onlyFits && !fits) continue;
     if (q) {
-      const hay = searchKey([recipe.name, ...recipe.ingredients.map((i) => getIngredient(i.id)?.name ?? '')].join(' '));
+      const hay = searchKey([recipe.name, recipe.cuisine === 'asiatica' ? 'asiatica asiatico' : '', ...recipe.ingredients.map((i) => getIngredient(i.id)?.name ?? '')].join(' '));
       if (!q.split(/\s+/).every((w) => hay.includes(w))) continue;
     }
     rows.push({ recipe, cost: costPerServing(recipe, priceCtx), nutrition: recipeNutrition(recipe, getIngredient), fits, favorite, discarded: isDiscarded });

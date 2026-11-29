@@ -18,7 +18,7 @@ const SUBTABS = [
 ];
 
 // Filtros de la biblioteca: se recuerdan mientras la app está abierta.
-const filters = { q: '', types: [], maxTime: 0, onlyFavorites: false, onlyFits: true, showDiscarded: false, sort: 'coste' };
+const filters = { q: '', types: [], maxTime: 0, onlyAsian: false, onlyFavorites: false, onlyFits: true, showDiscarded: false, sort: 'coste' };
 
 export function subnav(current) {
   return h('nav', { class: 'subnav', 'aria-label': 'Recetas' }, SUBTABS.map(([id, label]) => h('a', {
@@ -117,6 +117,7 @@ function renderLibrary(ctx) {
       h('div', { class: 'choices' }, typeChips),
       h('div', { class: 'row' },
         toggle('onlyFits', 'Encajan con mi perfil'),
+        toggle('onlyAsian', 'Asiáticas'),
         toggle('onlyFavorites', 'Favoritas'),
         toggle('showDiscarded', 'Ver descartadas')),
       h('div', { class: 'row' },

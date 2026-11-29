@@ -14,6 +14,8 @@
 //   flags    meat, fish, dairy, egg, gluten
 //   pantry   true si suele estar en la despensa (no suma al ticket por defecto)
 //   kw       palabras clave para reconocerlo al importar recetas (fase 3)
+//   notIn    cadenas donde NO suele estar (aproximado: varía por tienda y
+//            temporada). La lista de la compra lo avisa.
 
 function ing(id, name, aisle, unit, pack, price, n, extra = {}) {
   return Object.freeze({
@@ -27,6 +29,7 @@ function ing(id, name, aisle, unit, pack, price, n, extra = {}) {
     flags: Object.freeze(extra.flags ?? []),
     pantry: extra.pantry ?? false,
     kw: Object.freeze(extra.kw ?? [name.toLowerCase()]),
+    notIn: Object.freeze(extra.notIn ?? []),
   });
 }
 
@@ -125,6 +128,28 @@ const LIST = [
   // Congelados
   ing('guisantes', 'Guisantes congelados', 'congelados', 'g', 1000, 1.9, [80, 5, 14, 0.4], { kw: ['guisantes'] }),
   ing('merluza', 'Merluza (filetes congelados)', 'congelados', 'g', 400, 4.0, [70, 15, 0, 1], { ...FISH, kw: ['merluza', 'pescadilla'] }),
+  // Cocina asiática (v0.6). `notIn` es orientativo: surtido habitual de cada
+  // cadena en 2026, que cambia por tienda y temporada (Lidl los trae sobre
+  // todo en sus semanas temáticas).
+  ing('jengibre', 'Jengibre fresco', 'fruta-verdura', 'g', 150, 0.9, [80, 1.8, 18, 0.8], { kw: ['jengibre'] }),
+  ing('cebolleta', 'Cebolleta', 'fruta-verdura', 'g', 250, 0.99, [32, 1.8, 7, 0.2], { kw: ['cebolleta', 'cebolletas', 'cebolla tierna', 'cebollino'] }),
+  ing('brocoli', 'Brócoli', 'fruta-verdura', 'g', 500, 1.69, [34, 2.8, 7, 0.4], { kw: ['brócoli', 'brocoli', 'brécol'] }),
+  ing('repollo', 'Repollo / col', 'fruta-verdura', 'g', 1000, 1.2, [25, 1.3, 6, 0.1], { kw: ['repollo', 'col', 'col china', 'berza'] }),
+  ing('gambas', 'Gambas peladas congeladas', 'congelados', 'g', 400, 4.5, [85, 18, 0, 1], { ...FISH, kw: ['gambas', 'gamba', 'langostinos'] }),
+  ing('edamame', 'Edamame congelado', 'congelados', 'g', 400, 2.2, [120, 11, 9, 5], { kw: ['edamame', 'edamames', 'soja verde'], notIn: ['dia', 'eroski'] }),
+  ing('arroz-jazmin', 'Arroz jazmín', 'despensa', 'g', 1000, 2.2, [350, 7, 79, 0.6], { kw: ['arroz jazmín', 'arroz jazmin', 'arroz basmati', 'arroz largo'] }),
+  ing('fideos-arroz', 'Fideos de arroz', 'despensa', 'g', 250, 1.4, [360, 6, 82, 0.6], { kw: ['fideos de arroz', 'tallarines de arroz', 'noodles de arroz'], notIn: ['dia'] }),
+  ing('noodles', 'Noodles de trigo', 'despensa', 'g', 250, 1.2, [370, 12, 72, 2], { flags: ['gluten', 'egg'], kw: ['noodles', 'fideos chinos', 'fideos de huevo', 'yakisoba', 'ramen'] }),
+  ing('cacahuetes', 'Cacahuetes tostados', 'despensa', 'g', 200, 1.3, [585, 25, 16, 49], { kw: ['cacahuetes', 'cacahuete', 'maní'] }),
+  ing('azucar', 'Azúcar', 'despensa', 'g', 1000, 1.1, [400, 0, 100, 0], { ...PANTRY, kw: ['azúcar', 'azucar', 'azúcar moreno'] }),
+  ing('maicena', 'Maicena', 'despensa', 'g', 400, 1.6, [355, 0.3, 88, 0.1], { ...PANTRY, kw: ['maicena', 'maizena', 'almidón de maíz', 'harina de maíz'] }),
+  ing('salsa-ostras', 'Salsa de ostras', 'conservas', 'ml', 250, 2.3, [120, 2, 26, 0.3], { ...FISH, kw: ['salsa de ostras'], notIn: ['lidl'] }),
+  ing('gochujang', 'Gochujang (pasta de chile coreana)', 'conservas', 'g', 200, 3.5, [220, 4, 45, 2], { ...GLUTEN, kw: ['gochujang', 'pasta de chile coreana'], notIn: ['dia', 'lidl', 'eroski'] }),
+  ing('pasta-curry-rojo', 'Pasta de curry rojo', 'conservas', 'g', 110, 2.4, [130, 3, 15, 7], { kw: ['pasta de curry rojo', 'curry rojo', 'pasta de curry'], notIn: ['dia', 'mercadona'] }),
+  ing('salsa-chili-dulce', 'Salsa de chile dulce', 'conservas', 'ml', 290, 1.5, [230, 0.5, 55, 0.3], { kw: ['salsa de chile dulce', 'salsa chili dulce', 'sweet chili'] }),
+  ing('aceite-sesamo', 'Aceite de sésamo', 'aceites-especias', 'ml', 250, 3.2, [884, 0, 0, 100], { kw: ['aceite de sésamo', 'aceite de sesamo'], notIn: ['dia'] }),
+  // El kimchi comercial suele llevar salsa de pescado o gamba.
+  ing('kimchi', 'Kimchi', 'refrigerados', 'g', 300, 2.6, [23, 1.7, 4, 0.5], { ...FISH, kw: ['kimchi'], notIn: ['dia', 'lidl', 'eroski'] }),
 ];
 
 export const INGREDIENTS = Object.freeze(LIST);

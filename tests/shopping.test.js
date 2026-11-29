@@ -124,3 +124,16 @@ test('sanitizeShopping descarta claves y artículos no válidos', () => {
   assert.deepEqual(s.custom, [{ id: 'a', text: 'Pan', aisle: 'panaderia' }, { id: 'd', text: 'Leche', aisle: 'otros' }]);
   assert.equal(cleanText('a\nb\tc', 10), 'a b c');
 });
+
+test('la lista avisa de lo que la cadena elegida no suele tener', () => {
+  const plan = setRecipe(emptyPlan('cena'), 'lun-cena', 'arroz-frito-kimchi');
+  const priced = priceNeeds(planNeeds(plan, getBaseRecipe, 2), ctx(), new Set());
+  const build = (chainId) => buildShoppingList({
+    lines: priced.lines, aisleOrder: getChain('dia').aisles, aisles: AISLES, getIngredient, shopping: { checked: {}, custom: [] }, formatQty: quantity, chainId,
+  }).groups.flatMap((g) => g.items);
+  const kimchi = (chainId) => build(chainId).find((i) => i.key === 'ing:kimchi');
+  assert.equal(kimchi('dia').scarce, true);
+  assert.equal(kimchi('carrefour').scarce, false);
+  assert.equal(kimchi(undefined).scarce, false);
+  assert.equal(build('dia').find((i) => i.key === 'ing:huevo').scarce, false);
+});

@@ -70,6 +70,10 @@ test('filterRecipes: búsqueda sin tildes, tipos, tiempo, favoritas y orden por 
   assert.deepEqual(costs, [...costs].sort((a, b) => a - b));
   // Búsqueda por ingrediente.
   assert.ok(filterRecipes(RECIPES, { q: 'salmón' }, o).length >= 1);
+  // Filtro y búsqueda de cocina asiática.
+  const asian = filterRecipes(RECIPES, { onlyAsian: true }, o);
+  assert.ok(asian.length >= 15 && asian.every((r) => r.recipe.cuisine === 'asiatica'));
+  assert.ok(names({ q: 'asiatica' }).includes('yakisoba-cerdo'));
 });
 
 test('perfil vegetariano: whyNotAllowed explica y discoverQueue no la propone', () => {
@@ -147,4 +151,6 @@ test('substitutionDraft cambia el ingrediente y conserva el resto', () => {
   assert.equal(substitutionDraft(r, 'chorizo', 'huevo', getIngredient).ingredients.find((i) => i.ingId === 'huevo').guess, true);
   assert.equal(substitutionDraft(r, 'chorizo', 'chorizo', getIngredient), null);
   assert.equal(guessType(['merluza', 'patata'], getIngredient), 'pescado');
+  assert.equal(guessType(['pollo-pechuga', 'salsa-ostras', 'arroz-jazmin'], getIngredient), 'carne');
+  assert.equal(guessType(['noodles', 'kimchi', 'huevo'], getIngredient), 'pasta');
 });

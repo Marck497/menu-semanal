@@ -122,14 +122,17 @@ function defaultQty(ing) {
 }
 
 /** Tipo de plato aproximado según los ingredientes (el usuario lo puede cambiar). */
+// Llevan pescado o marisco, pero como condimento: no hacen "de pescado" el plato.
+const FISH_CONDIMENTS = new Set(['salsa-ostras', 'kimchi']);
+
 export function guessType(ingIds, getIngredient) {
   const ids = new Set(ingIds);
   const ings = ingIds.map(getIngredient).filter(Boolean);
-  if (ings.some((i) => i.flags.includes('fish'))) return 'pescado';
+  if (ings.some((i) => i.flags.includes('fish') && !FISH_CONDIMENTS.has(i.id))) return 'pescado';
   if (['lentejas', 'garbanzos-cocidos', 'alubias-cocidas'].some((id) => ids.has(id))) return 'legumbre';
   if (ings.some((i) => i.flags.includes('meat') && i.aisle === 'carne')) return 'carne';
-  if (['macarrones', 'espaguetis', 'fideos', 'cuscus'].some((id) => ids.has(id))) return 'pasta';
-  if (ids.has('arroz')) return 'arroz';
+  if (['macarrones', 'espaguetis', 'fideos', 'cuscus', 'noodles', 'fideos-arroz'].some((id) => ids.has(id))) return 'pasta';
+  if (ids.has('arroz') || ids.has('arroz-jazmin')) return 'arroz';
   if (ids.has('huevo')) return 'huevo';
   return 'verdura';
 }

@@ -41,6 +41,7 @@ function rec(id, name, type, time, needs, ingredients, steps, extra = {}) {
 const P = [['placa']];
 const PH = [['placa'], ['horno']];
 const H_OR_F = [['horno', 'freidora']];
+const A = { cuisine: 'asiatica' };
 
 const LIST = [
   rec('lentejas-verduras', 'Lentejas estofadas con verduras', 'legumbre', 50, [['placa', 'olla-lenta']], [
@@ -739,6 +740,203 @@ const LIST = [
     'Forma las hamburguesas y dóralas en el aceite 3 minutos por cada lado.',
     'Sirve en el pan con la lechuga y el tomate.',
   ]),
+  // Cocina asiática de diario (v0.6). `cuisine` alimenta el filtro "Asiáticas".
+  rec('pollo-brocoli-ostras', 'Pollo salteado con brócoli y salsa de ostras', 'carne', 25, P, [
+    ['pollo-pechuga', 130], ['brocoli', 120], ['cebolla', 40], ['ajo', 1], ['jengibre', 5],
+    ['salsa-ostras', 20], ['salsa-soja', 10], ['maicena', 3], ['arroz-jazmin', 70], ['aceite-oliva', 10],
+  ], [
+    'Cuece el arroz en agua con sal unos 12 minutos y escúrrelo.',
+    'Mezcla la salsa de ostras, la soja, la maicena y 4 cucharadas de agua.',
+    'Saltea el pollo en tiras en el aceite muy caliente 4 minutos y apártalo.',
+    'Saltea la cebolla, el ajo, el jengibre picado y el brócoli en ramitos 4 minutos con un chorrito de agua.',
+    'Vuelve a poner el pollo, añade la salsa y remueve 1 minuto hasta que espese. Sirve con el arroz.',
+  ], A),
+  rec('fideos-arroz-gambas', 'Fideos de arroz salteados con gambas', 'pasta', 20, P, [
+    ['fideos-arroz', 80], ['gambas', 80], ['huevo', 1], ['cebolleta', 20], ['cacahuetes', 15],
+    ['salsa-soja', 10], ['azucar', 5], ['limon', 0.25], ['aceite-oliva', 10],
+  ], [
+    'Hidrata los fideos en agua caliente según el paquete y escúrrelos.',
+    'Mezcla la soja, el azúcar y el zumo de limón.',
+    'Saltea las gambas en el aceite 2 minutos, apártalas a un lado y cuaja el huevo batido en el hueco.',
+    'Añade los fideos y la salsa y saltea 2 minutos.',
+    'Sirve con la cebolleta picada y los cacahuetes troceados.',
+  ], A),
+  rec('arroz-frito-kimchi', 'Arroz frito con kimchi y huevo', 'arroz', 20, P, [
+    ['arroz-jazmin', 80], ['kimchi', 80], ['huevo', 1], ['cebolleta', 20], ['gochujang', 10],
+    ['aceite-sesamo', 5], ['aceite-oliva', 10],
+  ], [
+    'Cuece el arroz, escúrrelo y déjalo enfriar (mejor si es del día anterior).',
+    'Saltea el kimchi picado en el aceite de oliva 3 minutos.',
+    'Añade el arroz y el gochujang y saltea 4 minutos a fuego fuerte.',
+    'Fríe el huevo aparte y sírvelo encima con la cebolleta y unas gotas de aceite de sésamo.',
+  ], A),
+  rec('pollo-gochujang', 'Pollo picante con gochujang y arroz', 'carne', 30, [['placa', 'horno', 'freidora']], [
+    ['pollo-muslos', 220], ['gochujang', 20], ['salsa-soja', 10], ['azucar', 5], ['ajo', 1],
+    ['jengibre', 5], ['cebolleta', 15], ['arroz-jazmin', 70], ['aceite-sesamo', 5],
+  ], [
+    'Mezcla el gochujang, la soja, el azúcar, el ajo y el jengibre rallados y el aceite de sésamo.',
+    'Unta el pollo con la mitad de la salsa.',
+    'Hazlo en la sartén tapado 20 minutos, en el horno a 200 °C 30 minutos o en la freidora a 190 °C 20 minutos.',
+    'Pinta con el resto de la salsa al final. Sirve con el arroz cocido y la cebolleta picada.',
+  ], A),
+  rec('curry-rojo-pollo', 'Curry rojo de pollo con leche de coco', 'carne', 25, P, [
+    ['pollo-pechuga', 130], ['pasta-curry-rojo', 15], ['leche-coco', 120], ['pimiento-rojo', 60],
+    ['calabacin', 60], ['arroz-jazmin', 70], ['aceite-oliva', 5],
+  ], [
+    'Cuece el arroz en agua con sal unos 12 minutos y escúrrelo.',
+    'Sofríe la pasta de curry en el aceite 1 minuto y añade la leche de coco.',
+    'Incorpora el pollo en dados y cuece 5 minutos.',
+    'Añade el pimiento y el calabacín en tiras y cuece 6 minutos más. Sirve con el arroz.',
+  ], A),
+  rec('tofu-brocoli-sesamo', 'Tofu salteado con brócoli y sésamo', 'verdura', 25, P, [
+    ['tofu', 125], ['brocoli', 120], ['salsa-soja', 15], ['azucar', 5], ['ajo', 1], ['jengibre', 5],
+    ['maicena', 8], ['arroz-jazmin', 70], ['aceite-sesamo', 5], ['aceite-oliva', 10],
+  ], [
+    'Cuece el arroz y escúrrelo.',
+    'Seca el tofu, córtalo en dados, rebózalo en la maicena y dóralo en el aceite de oliva. Apártalo.',
+    'Saltea el brócoli con el ajo y el jengibre picados y un chorrito de agua 4 minutos.',
+    'Añade la soja, el azúcar y el tofu, saltea 1 minuto y termina con el aceite de sésamo. Sirve con el arroz.',
+  ], A),
+  rec('yakisoba-cerdo', 'Yakisoba de cerdo y verduras', 'pasta', 20, P, [
+    ['noodles', 90], ['lomo-cerdo', 80], ['repollo', 80], ['zanahoria', 40], ['cebolla', 40],
+    ['salsa-soja', 15], ['salsa-ostras', 10], ['azucar', 3], ['aceite-oliva', 10],
+  ], [
+    'Cuece los noodles según el paquete y escúrrelos.',
+    'Saltea el cerdo en tiras en el aceite muy caliente 3 minutos.',
+    'Añade la cebolla, la zanahoria y el repollo en tiras finas y saltea 4 minutos.',
+    'Incorpora los noodles, la soja, la salsa de ostras y el azúcar y saltea 2 minutos.',
+  ], A),
+  rec('noodles-verduras-huevo', 'Noodles con verduras y huevo', 'pasta', 15, P, [
+    ['noodles', 90], ['huevo', 1], ['repollo', 60], ['zanahoria', 40], ['pimiento-rojo', 40],
+    ['cebolleta', 15], ['salsa-soja', 15], ['aceite-sesamo', 5], ['aceite-oliva', 5],
+  ], [
+    'Cuece los noodles según el paquete y escúrrelos.',
+    'Saltea las verduras en tiras en el aceite de oliva 4 minutos.',
+    'Apártalas a un lado y cuaja el huevo batido en el hueco.',
+    'Añade los noodles, la soja y el aceite de sésamo, saltea 1 minuto y sirve con la cebolleta.',
+  ], A),
+  rec('arroz-frito-gambas', 'Arroz frito con gambas', 'arroz', 25, P, [
+    ['arroz-jazmin', 80], ['gambas', 70], ['huevo', 1], ['guisantes', 30], ['zanahoria', 30],
+    ['cebolleta', 15], ['salsa-soja', 10], ['aceite-oliva', 10],
+  ], [
+    'Cuece el arroz, escúrrelo y deja que se enfríe.',
+    'Cuaja el huevo batido en una sartén, trocéalo y apártalo.',
+    'Saltea la zanahoria en daditos, los guisantes y las gambas 3 minutos.',
+    'Añade el arroz y la soja y saltea 4 minutos a fuego fuerte. Incorpora el huevo y la cebolleta.',
+  ], A),
+  rec('cerdo-agridulce', 'Cerdo agridulce con pimientos', 'carne', 30, P, [
+    ['lomo-cerdo', 130], ['pimiento-rojo', 50], ['pimiento-verde', 40], ['cebolla', 40],
+    ['tomate-frito', 30], ['vinagre', 10], ['azucar', 8], ['salsa-soja', 10], ['maicena', 10],
+    ['arroz-jazmin', 70], ['aceite-oliva', 15],
+  ], [
+    'Cuece el arroz y escúrrelo.',
+    'Mezcla el tomate frito, el vinagre, el azúcar, la soja, 1 cucharadita de maicena y 4 cucharadas de agua.',
+    'Reboza el cerdo en dados con el resto de la maicena y dóralo en el aceite. Apártalo.',
+    'Saltea la cebolla y los pimientos en trozos 4 minutos.',
+    'Añade la salsa y el cerdo y cuece 2 minutos hasta que espese. Sirve con el arroz.',
+  ], A),
+  rec('pollo-chili-dulce', 'Pollo crujiente con salsa de chile dulce', 'carne', 25, [['placa', 'freidora']], [
+    ['pollo-pechuga', 140], ['maicena', 15], ['huevo', 0.5], ['salsa-chili-dulce', 30], ['repollo', 60],
+    ['zanahoria', 30], ['arroz-jazmin', 60], ['aceite-oliva', 20],
+  ], [
+    'Cuece el arroz y escúrrelo.',
+    'Pasa el pollo en dados por huevo batido y maicena.',
+    'Fríelo en el aceite 5 minutos, o hazlo en la freidora a 200 °C 12 minutos.',
+    'Mézclalo con la salsa de chile dulce y sirve con el arroz y una ensalada de repollo y zanahoria rallados.',
+  ], A),
+  rec('bibimbap', 'Bol de arroz coreano con verduras y huevo', 'arroz', 30, P, [
+    ['arroz', 80], ['carne-picada', 60], ['espinacas', 60], ['zanahoria', 40], ['calabacin', 50],
+    ['huevo', 1], ['gochujang', 15], ['salsa-soja', 5], ['ajo', 1], ['aceite-sesamo', 5],
+    ['aceite-oliva', 10],
+  ], [
+    'Cuece el arroz y escúrrelo.',
+    'Saltea por separado la zanahoria y el calabacín en tiras y las espinacas con el ajo.',
+    'Dora la carne con la soja.',
+    'Monta el bol con el arroz, la carne, las verduras y un huevo frito encima.',
+    'Mezcla el gochujang con el aceite de sésamo y una cucharada de agua y sírvelo por encima.',
+  ], A),
+  rec('sopa-fideos-arroz-pollo', 'Sopa de fideos de arroz con pollo y jengibre', 'pasta', 25, P, [
+    ['fideos-arroz', 60], ['pollo-pechuga', 100], ['caldo-pollo', 400], ['jengibre', 8],
+    ['cebolleta', 15], ['limon', 0.25], ['salsa-soja', 10],
+  ], [
+    'Calienta el caldo con el jengibre en láminas y la soja.',
+    'Cuece el pollo en el caldo 10 minutos, sácalo y desmígalo.',
+    'Hidrata los fideos en agua caliente según el paquete y escúrrelos.',
+    'Sirve los fideos con el pollo, el caldo caliente, la cebolleta picada y el zumo de limón.',
+  ], A),
+  rec('ramen-huevo', 'Sopa ramen con huevo y champiñones', 'pasta', 20, P, [
+    ['noodles', 80], ['caldo-pollo', 400], ['huevo', 1], ['espinacas', 50], ['champinon', 50],
+    ['cebolleta', 15], ['salsa-soja', 15], ['jengibre', 5], ['ajo', 1], ['aceite-sesamo', 3],
+  ], [
+    'Cuece el huevo 7 minutos, enfríalo y pélalo.',
+    'Calienta el caldo con la soja, el ajo y el jengibre picados y los champiñones laminados 8 minutos.',
+    'Cuece los noodles en el caldo y añade las espinacas al final.',
+    'Sirve con el huevo partido, la cebolleta y unas gotas de aceite de sésamo.',
+  ], A),
+  rec('gambas-edamame', 'Salteado de gambas y edamame', 'pescado', 20, P, [
+    ['gambas', 120], ['edamame', 80], ['pimiento-rojo', 50], ['ajo', 1], ['jengibre', 5],
+    ['salsa-soja', 10], ['salsa-chili-dulce', 15], ['arroz-jazmin', 70], ['aceite-oliva', 10],
+  ], [
+    'Cuece el arroz y escúrrelo.',
+    'Saltea el ajo y el jengibre picados en el aceite 30 segundos.',
+    'Añade el pimiento en tiras y el edamame y saltea 4 minutos.',
+    'Incorpora las gambas, la soja y la salsa de chile y saltea 2 minutos. Sirve con el arroz.',
+  ], A),
+  rec('salmon-soja-jengibre', 'Salmón con soja y jengibre', 'pescado', 25, P, [
+    ['salmon', 150], ['salsa-soja', 15], ['jengibre', 5], ['azucar', 3], ['ajo', 1], ['brocoli', 120],
+    ['arroz-jazmin', 60], ['aceite-sesamo', 3],
+  ], [
+    'Cuece el arroz y el brócoli en ramitos (este, 5 minutos) y escúrrelos.',
+    'Mezcla la soja, el azúcar, el ajo y el jengibre rallados y 2 cucharadas de agua.',
+    'Marca el salmón en una sartén 3 minutos por cada lado.',
+    'Echa la salsa y deja que se reduzca 1 minuto. Sirve con el arroz, el brócoli y el aceite de sésamo.',
+  ], A),
+  rec('pollo-satay', 'Pollo con salsa de cacahuete y coco', 'carne', 25, P, [
+    ['pollo-pechuga', 130], ['cacahuetes', 25], ['leche-coco', 80], ['salsa-soja', 10], ['curry', 2],
+    ['azucar', 3], ['limon', 0.25], ['arroz-jazmin', 70], ['aceite-oliva', 5],
+  ], [
+    'Cuece el arroz y escúrrelo.',
+    'Tritura los cacahuetes con la leche de coco, la soja, el curry, el azúcar y el zumo de limón.',
+    'Dora el pollo en tiras en el aceite 5 minutos.',
+    'Añade la salsa y cuece 3 minutos a fuego suave. Sirve con el arroz.',
+  ], A),
+  rec('fideos-arroz-tofu', 'Fideos de arroz con tofu, verduras y cacahuete', 'pasta', 20, P, [
+    ['fideos-arroz', 80], ['tofu', 80], ['zanahoria', 40], ['repollo', 60], ['cebolleta', 15],
+    ['cacahuetes', 20], ['salsa-soja', 15], ['azucar', 3], ['limon', 0.25], ['aceite-oliva', 10],
+  ], [
+    'Hidrata los fideos en agua caliente según el paquete y escúrrelos.',
+    'Dora el tofu en dados en el aceite y apártalo.',
+    'Saltea la zanahoria y el repollo en tiras 3 minutos.',
+    'Añade los fideos, el tofu, la soja, el azúcar y el limón y saltea 2 minutos.',
+    'Sirve con la cebolleta y los cacahuetes troceados.',
+  ], A),
+  rec('okonomiyaki', 'Tortita japonesa de col (okonomiyaki)', 'huevo', 25, P, [
+    ['repollo', 150], ['harina', 50], ['huevo', 1], ['bacon', 30], ['cebolleta', 15],
+    ['tomate-frito', 15], ['salsa-soja', 5], ['mayonesa', 15], ['aceite-oliva', 10],
+  ], [
+    'Mezcla la harina con el huevo y 60 ml de agua, y añade el repollo picado fino y la cebolleta.',
+    'Pon el beicon en una sartén con el aceite, vierte la masa encima y aplánala.',
+    'Cuécela tapada 5 minutos a fuego medio, dale la vuelta y cuécela 5 minutos más.',
+    'Sírvela con el tomate frito mezclado con la soja y la mayonesa por encima.',
+  ], A),
+  rec('guiso-kimchi-tofu', 'Guiso coreano de kimchi y tofu', 'verdura', 25, P, [
+    ['kimchi', 120], ['tofu', 125], ['cebolla', 40], ['gochujang', 10], ['ajo', 1],
+    ['caldo-verduras', 300], ['cebolleta', 15], ['arroz', 60], ['aceite-sesamo', 5],
+  ], [
+    'Cuece el arroz y escúrrelo.',
+    'Rehoga el kimchi picado, la cebolla y el ajo en el aceite de sésamo 3 minutos.',
+    'Añade el gochujang y el caldo y cuece 10 minutos.',
+    'Incorpora el tofu en dados y cuece 5 minutos más. Sirve con la cebolleta y el arroz aparte.',
+  ], A),
+  rec('huevos-tomate-chino', 'Huevos revueltos con tomate al estilo chino', 'huevo', 15, P, [
+    ['huevo', 2], ['tomate', 200], ['cebolleta', 15], ['azucar', 3], ['salsa-soja', 5],
+    ['arroz-jazmin', 70], ['aceite-oliva', 10],
+  ], [
+    'Cuece el arroz y escúrrelo.',
+    'Cuaja los huevos batidos en la mitad del aceite, sin que se sequen, y apártalos.',
+    'Saltea el tomate en gajos en el resto del aceite 3 minutos con el azúcar, la soja y un chorrito de agua.',
+    'Vuelve a poner el huevo, mezcla y sirve con la cebolleta y el arroz.',
+  ], A),
 ];
 
 export const RECIPES = Object.freeze(LIST);
