@@ -19,7 +19,8 @@ const PROPS = new Set(['value', 'checked', 'selected', 'disabled', 'indeterminat
 
 export function safeUrl(value) {
   const s = String(value).trim();
-  if (s.startsWith('#') || s.startsWith('./') || s.startsWith('/')) return s;
+  // '//host' y '/\\host' son URLs de otro sitio (relativas al protocolo): fuera.
+  if (s.startsWith('#') || s.startsWith('./') || (s.startsWith('/') && !/^\/[/\\]/.test(s))) return s;
   try {
     const u = new URL(s);
     if (u.protocol === 'https:') return u.href;

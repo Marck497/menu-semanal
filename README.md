@@ -4,7 +4,7 @@ App para el móvil que genera un **menú semanal que cabe en tu presupuesto**, c
 
 ## Estado
 
-Fase 4 de 5: gasto, precios propios, despensa, copia de seguridad y personalización.
+Las 5 fases están hechas. La auditoría de seguridad está en [docs/AUDIT.md](docs/AUDIT.md) y la lista de pruebas en Android en [docs/PRUEBAS-ANDROID.md](docs/PRUEBAS-ANDROID.md).
 
 | Fase | Contenido | Estado |
 | --- | --- | --- |
@@ -12,7 +12,7 @@ Fase 4 de 5: gasto, precios propios, despensa, copia de seguridad y personalizac
 | 2 | Semana editable (añadir, cambiar, quitar, mover, fijar, deshacer), cocina una vez/come dos con sobras, lista de la compra por pasillos con casillas y artículos propios, compartir como texto o fichero importable | Hecha |
 | 3 | Recetas: biblioteca con filtros, detalle con macros y coste, tarjetas deslizables, mis recetas con foto, cambiar un ingrediente (tu versión), colecciones, importar pegando texto | Hecha |
 | 4 | Gasto semanal con gráfica frente al presupuesto, tickets que afinan precios, precios editables, despensa, copia de seguridad JSON (con fotos) y restauración, personalización (color, letra, vista compacta, orden de pestañas), cambios fijos de ingredientes en todas las recetas | Hecha |
-| 5 | Auditoría de seguridad y pruebas en dispositivos | Pendiente |
+| 5 | Auditoría de seguridad (enlaces, service worker con hashes, token de CI, Dependabot, fuzzing de importaciones) y lista de pruebas en Android | Hecha |
 
 Cadenas: Mercadona, Lidl, Dia, Carrefour y Eroski. Zonas: Madrid, Cáceres y Badajoz.
 
