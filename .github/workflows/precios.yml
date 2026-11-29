@@ -1,0 +1,88 @@
+name: Actualizar precios
+
+# Cada lunes descarga el pack firmado de la última Release del repo privado de
+# precios, lo verifica y, si es más reciente, lo comitea y despliega la app.
+#
+# El token PRECIOS_READ_TOKEN es de SOLO LECTURA sobre el repo de precios. El
+# repo de precios no tiene ningún permiso sobre este repo: aunque se
+# comprometiera, solo podría producir precios (firmados y validados), nunca
+# cambiar el código de la app.
+
+on:
+  schedule:
+    - cron: '17 7 * * 1' # lunes 07:17 UTC, después del pipeline de precios
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      changed: ${{ steps.import.outputs.changed }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: main
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: Descargar el pack firmado
+        env:
+          GH_TOKEN: ${{ secrets.PRECIOS_READ_TOKEN }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/pack"
+          gh release download --repo Marck497/menu-semanal-precios --pattern pack-precios.json --dir "$RUNNER_TEMP/pack"
+      - name: Verificar e importar
+        id: import
+        run: |
+          out=$(node tools/import-price-pack.mjs "$RUNNER_TEMP/pack/pack-precios.json")
+          echo "$out"
+          if [ "$out" = "sin-cambios" ]; then echo "changed=false" >> "$GITHUB_OUTPUT"; else echo "changed=true" >> "$GITHUB_OUTPUT"; fi
+      - name: Comprobaciones
+        if: steps.import.outputs.changed == 'true'
+        run: npm run check
+      - name: Comitear
+        if: steps.import.outputs.changed == 'true'
+        run: |
+          changed=$(git status --porcelain | awk '{print $2}')
+          bad=$(echo "$changed" | grep -v -x -e 'src/data/prices.js' -e 'precache-manifest.js' || true)
+          if [ -n "$bad" ]; then echo "::error::Cambios inesperados: $bad"; exit 1; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/data/prices.js precache-manifest.js
+          git commit -m "Precios: actualización semanal"
+          git push origin HEAD:main
+
+  deploy:
+    needs: update
+    if: needs.update.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Preparar solo los ficheros de la app
+        run: |
+          mkdir _site
+          cp -r index.html manifest.webmanifest sw.js precache-manifest.js icons styles src _site/
+      - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5.0.0
+      - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3.0.1
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4.0.5

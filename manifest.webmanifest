@@ -1,0 +1,16 @@
+{
+  "name": "Menú semanal",
+  "short_name": "Menú",
+  "description": "Menú semanal con presupuesto y lista de la compra. Todo en tu dispositivo.",
+  "lang": "es",
+  "start_url": "./#/semana",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f6f7f2",
+  "theme_color": "#2f7d32",
+  "icons": [
+    { "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "./icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

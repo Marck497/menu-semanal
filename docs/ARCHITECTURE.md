@@ -1,0 +1,28 @@
+# Arquitectura
+
+PWA en HTML, CSS y JavaScript (módulos ES), sin framework, sin dependencias en el navegador y sin paso de build. Lo que se despliega es exactamente lo que hay en el repo.
+
+## Capas
+
+Cada capa solo usa la de debajo.
+
+1. **UI** (`src/ui/`): una vista por pestaña. Todo el DOM se crea con `h()` (`createElement` + `textContent`).
+2. **Estado** (`src/store/state.js`): un único objeto; cada cambio es una acción `(estado, acción) => nuevoEstado`. Deshacer = pila de 30 estados anteriores. Lista y totales se recalculan en cada cambio.
+3. **Dominio** (`src/domain/`): funciones puras, sin DOM ni almacenamiento. Es lo que se prueba con `node --test`.
+4. **Datos** (`src/data/`): catálogo estático versionado y el pack de precios.
+
+## Persistencia
+
+IndexedDB (`src/store/db.js`), base `menu-semanal`, versión 1. Almacenes: `state` (perfil, plan, favoritas, precios editados, despensa, ajustes), `recipes`, `photos`, `prices`, `spend`, `meta` (los cuatro centrales se usan desde las fases 3 y 4). Cada versión del esquema tiene su migración en `src/store/migrations.js`. Al arrancar, `loadState` comprueba lo guardado y descarta lo que no cuadre en vez de romper.
+
+## Service worker
+
+`sw.js` precachea la lista de `precache-manifest.js` (generada por `tools/build-sw-manifest.mjs`) y responde desde caché para el propio origen. El manifiesto lleva dos huellas: `dataHash` (solo `src/data/prices.js`) y `codeHash` (todo lo demás). Si una versión nueva solo cambia datos, se aplica sola en el siguiente arranque; si cambia código, la app muestra un aviso y el usuario decide cuándo actualizar.
+
+## Generador
+
+`src/domain/generator.js`: filtra recetas por dieta, sin gluten, ingredientes a evitar, electrodomésticos y descartadas; prueba 400 combinaciones aleatorias ponderadas con semilla (reproducibles); puntúa con penalización fuerte por pasarse del presupuesto, premio por variedad, favoritas y tipos preferidos, y premio por ticket bajo si "priorizar ahorro" está activo. Respeta los huecos fijados. Si nada cabe, devuelve el más barato y cuánto se pasa.
+
+## Plan
+
+7 días × 1 o 2 comidas. Cada hueco es vacío, `{ recipeId, covers, locked }` o `{ leftoverOf }`. `covers` (cocina una vez, come dos) y las sobras se activan en la fase 2; el modelo ya los soporta.
