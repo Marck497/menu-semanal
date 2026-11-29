@@ -2,10 +2,12 @@
 
 La app nunca descarga precios. Los recibe en **packs de precios**: JSON versionados y firmados.
 
-- **Automático (principal)**: una GitHub Action semanal en el repo privado de precios recoge, valida, minimiza y firma el pack, y escribe `src/data/prices.js` en este repo y ejecuta `npm run build:sw` (si no, CI falla porque la lista de precache queda desactualizada). El despliegue a Pages lo publica y el service worker lo aplica en el siguiente arranque sin preguntar.
+- **Automático (principal)**: el repo privado de precios genera y firma el pack cada semana y lo publica como fichero `pack-precios.json` (el sobre `{ payload, sig, keyId }`) en una Release. Después, la Action `.github/workflows/precios.yml` de ESTE repo lo descarga con un token de solo lectura (`PRECIOS_READ_TOKEN`), lo verifica con `tools/import-price-pack.mjs`, lo comitea y despliega. El repo de precios no tiene permiso de escritura sobre la app: si se comprometiera, solo podría producir precios firmados, que pasan la misma validación, nunca código.
 - **Manual (secundario, fase 4)**: importar un pack o un CSV desde un fichero.
 
 Mientras `src/data/prices.js` exporte `null`, todos los precios son estimaciones por índice de cadena.
+
+`tools/import-price-pack.mjs` rechaza el pack si la firma no es válida, si tiene cualquier aviso de validación, si no es más reciente que el actual (para que nadie pueda volver a un pack viejo) o si tiene fecha futura.
 
 ## `src/data/prices.js`
 

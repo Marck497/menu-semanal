@@ -21,27 +21,3 @@ jobs:
       - name: Control de seguridad, manifiesto del service worker y tests
         run: npm run check
 
-  # Los PR de actualización de precios (ramas precios/…) solo pueden tocar los
-  # ficheros de datos. Así, aunque el repo de precios se comprometa, su token
-  # no puede colar cambios de código en la app.
-  solo-precios:
-    if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'precios/')
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-        with:
-          persist-credentials: false
-          fetch-depth: 0
-      - name: Comprobar que solo cambian los ficheros de precios
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: |
-          changed=$(git diff --name-only "$BASE_SHA...$HEAD_SHA")
-          echo "Ficheros cambiados:"; echo "$changed"
-          bad=$(echo "$changed" | grep -v -x -e 'src/data/prices.js' -e 'precache-manifest.js' || true)
-          if [ -n "$bad" ]; then
-            echo "::error::Un PR de precios solo puede cambiar src/data/prices.js y precache-manifest.js. Cambia también:"
-            echo "$bad"
-            exit 1
-          fi

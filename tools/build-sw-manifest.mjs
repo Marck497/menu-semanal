@@ -64,15 +64,21 @@ self.PRECACHE = Object.freeze({
 `;
 }
 
-const content = buildManifest();
-if (process.argv.includes('--check')) {
-  const current = existsSync(OUT) ? readFileSync(OUT, 'utf8') : '';
-  if (current !== content) {
-    console.error('precache-manifest.js está desactualizado. Ejecuta: npm run build:sw');
-    process.exit(1);
+export function writeManifest() {
+  writeFileSync(OUT, buildManifest());
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+  const content = buildManifest();
+  if (process.argv.includes('--check')) {
+    const current = existsSync(OUT) ? readFileSync(OUT, 'utf8') : '';
+    if (current !== content) {
+      console.error('precache-manifest.js está desactualizado. Ejecuta: npm run build:sw');
+      process.exit(1);
+    }
+    console.log('precache-manifest.js al día.');
+  } else {
+    writeManifest();
+    console.log('precache-manifest.js generado.');
   }
-  console.log('precache-manifest.js al día.');
-} else {
-  writeFileSync(OUT, content);
-  console.log('precache-manifest.js generado.');
 }
