@@ -1,7 +1,7 @@
 // Generado por tools/build-sw-manifest.mjs. No editar a mano.
 self.PRECACHE = Object.freeze({
-  version: '7d2a9a904773',
-  codeHash: '78f827595dde73b9',
+  version: '5f7ab18e8e81',
+  codeHash: '5319bbc1eea0e6e6',
   dataHash: '87895ac183166f5f',
   files: Object.freeze([
     "./",
@@ -96,10 +96,10 @@ self.PRECACHE = Object.freeze({
     "./src/ui/views/recipe-editor.js": "6f756c68e4001d4acf08e071d996f99ee65835b24156e1975b2b96d83b5deedc",
     "./src/ui/views/recipes.js": "7d8fe321210edaabb6cf324c46d50f880a9e397e1621a3821379250399aa51c6",
     "./src/ui/views/settings.js": "420fdaf6ddf0ad11c75bb1ed3b6f25fdf004bc82fbf4ac6f3c18134748052ee6",
-    "./src/ui/views/shopping.js": "c6fac3ee83cc0559cf3bb532cd27e42620f4e9e6e68d1230dd95642b88436ef7",
+    "./src/ui/views/shopping.js": "7ee857d13c18a0c94282a60e52bfc1478d5b32784f305548ba47eba0b53dc2b0",
     "./src/ui/views/spend.js": "803a720d8f2a2e1bbda769175c1e3627c14aa8c0b74e916fb5e123ea0fba5403",
     "./src/ui/views/week.js": "a4289e7fca973c20d4961fdb81bd0351ae326a03f32d4bb8ac586558932c740e",
-    "./src/version.js": "296c6a0428181fa9192577a6d6cd1fad24c4ad90a1403705e39eb1c184e610c1",
+    "./src/version.js": "45a7af498e4dab640c341fd7ae73d796ab4fcbb93bc22f8192866d323d7199ec",
     "./styles/app.css": "2e1630a019facae283466b7520d0a4e9d50b7700218c49eff63bf24dcf2e6d1f",
     "./icons/icon-192.png": "9b41c10fd5599e6530c376df7ca6744cc6d5b21d83b096439980c2124c70507d",
     "./icons/icon-512.png": "70f3dea3faf9f6341277fb24cf391288517e7391000be0d637c0cf9de917b93b",
