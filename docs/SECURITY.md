@@ -33,6 +33,9 @@ require-trusted-types-for 'script'; trusted-types menu-sw
 | Fotos de recetas | Solo JPEG/PNG/WebP de hasta 15 MB elegidos por el usuario; se recodifican en `<canvas>` (se pierden EXIF y ubicación); solo locales (Blob en IndexedDB, URL `blob:` del propio origen; `h()` solo acepta `blob:` de este origen en `<img src>`) |
 | Copia de seguridad restaurada | Máx. 40 MB; formato/versión exactos y sin campos extra; estado saneado con `loadState`; fotos solo `data:image/jpeg|png|webp;base64`, ≤6 MB, de recetas propias existentes y con bytes mágicos correctos (un SVG o HTML disfrazado se descarta); resumen y doble confirmación antes de sustituir datos |
 | Descarga de ficheros | El fichero se crea en memoria (`Blob`) y la URL `blob:` se revoca enseguida; `h()` sigue sin admitir `blob:` en `href` |
+| Enlaces relativos al protocolo (`//host`, `/\host`) | `safeUrl()` los rechaza |
+| Despliegue a medias o caché HTTP vieja | El manifiesto de precache lleva el SHA-256 de cada fichero; el SW descarga con `cache: 'reload'` y no se instala si algún hash no cuadra |
+| Token de CI expuesto al código del recolector | `persist-credentials: false`; el token de escritura solo existe en el paso de `git push` |
 | Datos guardados corruptos | `loadState` valida y descarta lo que no cuadra (plan, sobras huérfanas, casillas, artículos propios y lista recibida) |
 
 ## Control en CI
@@ -41,6 +44,8 @@ require-trusted-types-for 'script'; trusted-types menu-sw
 
 1. `tools/check-security.mjs`: APIs prohibidas, APIs de red fuera del service worker, URLs externas no permitidas, CSP de `index.html`, código en línea, recursos externos en CSS.
 2. `tools/build-sw-manifest.mjs --check`: la lista de precache está al día.
-3. Los tests (`node --test`), que incluyen casos de validación hostil.
+3. Los tests (`node --test`), que incluyen casos de validación hostil y fuzzing con semilla fija de todo lo que se importa.
+
+Dependabot propone cada mes PR para actualizar los hashes de las acciones. La auditoría completa está en [AUDIT.md](AUDIT.md).
 
 Es un control simple a propósito: complementa la revisión, no la sustituye.

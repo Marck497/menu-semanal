@@ -35,6 +35,13 @@ const JS_RULES = [
   { re: /\bimportScripts\s*\(/, msg: 'importScripts', allowIn: ['sw.js'] },
   { re: /\blocalStorage\b|\bsessionStorage\b/, msg: 'localStorage/sessionStorage (usa IndexedDB)' },
   { re: /\bhttp:\/\//, msg: 'URL http:// (sin cifrar)' },
+  { re: /(?<!new\s)\bFunction\s*\(/, msg: 'Function()' },
+  { re: /\bimport\s*\(\s*[^'"\s]/, msg: 'import() dinámico con una variable' },
+  { re: /\.(href|src|action|formAction)\s*=(?!=)/, msg: 'asignación directa de URL (usa h(), que la valida)', allowIn: ['src/ui/share.js'] },
+  { re: /\bsetAttribute\s*\(\s*['"`]on/i, msg: 'setAttribute de un evento' },
+  { re: /\bwindow\.open\s*\(/, msg: 'window.open' },
+  { re: /\bpostMessage\s*\([^)]*['"]\*['"]/, msg: "postMessage a '*'" },
+  { re: /\bdocument\.domain\b/, msg: 'document.domain' },
 ];
 
 // Únicas URLs externas que pueden aparecer en el código (enlaces que el

@@ -3,6 +3,7 @@
 // guarda para funcionar sin conexión, con dos huellas:
 //   dataHash  huella de los datos que cambian solos (src/data/prices.js)
 //   codeHash  huella de todo lo demás
+// y el SHA-256 de cada fichero, que el service worker comprueba al instalar.
 // Si entre dos versiones solo cambia dataHash, la app aplica la actualización
 // sin preguntar. Si cambia codeHash, pide confirmación.
 //
@@ -42,10 +43,14 @@ export function buildManifest() {
 
   const code = createHash('sha256');
   const data = createHash('sha256');
+  const hashes = {};
   for (const f of files) {
     const h = sha256(readFileSync(join(ROOT, f)));
+    hashes[`./${f}`] = h;
     (DATA_FILES.has(f) ? data : code).update(`${f}\0${h}\n`);
   }
+  // './' es index.html.
+  hashes['./'] = hashes['./index.html'];
   // sw.js no se precachea (lo gestiona el navegador) pero cambia el código.
   code.update(`sw.js\0${sha256(readFileSync(join(ROOT, 'sw.js')))}\n`);
 
@@ -60,6 +65,9 @@ self.PRECACHE = Object.freeze({
   codeHash: '${codeHash}',
   dataHash: '${dataHash}',
   files: Object.freeze(${JSON.stringify(list, null, 2).replace(/\n/g, '\n  ')}),
+  // SHA-256 de cada fichero: el service worker no instala una versión si
+  // algún fichero descargado no coincide (despliegue a medias o corrupto).
+  hashes: Object.freeze(${JSON.stringify(hashes, null, 2).replace(/\n/g, '\n  ')}),
 });
 `;
 }

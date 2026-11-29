@@ -1,0 +1,10 @@
+# Avisa (con un PR) cuando hay versiones nuevas de las acciones de GitHub que
+# usan los workflows. Las acciones están fijadas por hash; Dependabot actualiza
+# el hash y el comentario de versión.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 3
