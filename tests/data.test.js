@@ -21,8 +21,8 @@ test('ingredientes: ids únicos y campos válidos', () => {
   }
 });
 
-test('recetas: 40, ids únicos, ingredientes conocidos y cantidades positivas', () => {
-  assert.equal(RECIPES.length, 40);
+test('recetas: 83, ids únicos, ingredientes conocidos y cantidades positivas', () => {
+  assert.equal(RECIPES.length, 83);
   const ids = new Set();
   for (const r of RECIPES) {
     assert.ok(!ids.has(r.id), `id repetido ${r.id}`);

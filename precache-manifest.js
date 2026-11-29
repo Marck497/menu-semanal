@@ -1,7 +1,7 @@
 // Generado por tools/build-sw-manifest.mjs. No editar a mano.
 self.PRECACHE = Object.freeze({
-  version: '1cfb515656d5',
-  codeHash: '463cbce98e30c39d',
+  version: '03ee5411cc85',
+  codeHash: 'da18600ddba9637b',
   dataHash: '87895ac183166f5f',
   files: Object.freeze([
     "./",
@@ -61,7 +61,7 @@ self.PRECACHE = Object.freeze({
     "./src/data/ingredients.js": "a7422cc195ebea356691df2ccada2029904069ef3b7e22114f0209db40658fb3",
     "./src/data/keys.js": "9ad9066b298424ab14ba7b064f7ca02c0c63f4bb0a0261618c631c78d5afa477",
     "./src/data/prices.js": "db4c07c155f70e7cdf7b24f7dc1046368ec46dc632718c57ab76551a256186f4",
-    "./src/data/recipes.js": "bdf8fa64aa953c61c7a15086d5f1a6740b66bc8b32dfaf941acb52b449746cf6",
+    "./src/data/recipes.js": "4a94e11bfcc6de22ee88c27f3f117a6c968ac80bdf3af4d912ac354194a2a579",
     "./src/data/zones.js": "b5c0ab3f1e142d4a2ec84ec30ded759d8d98f2c21a8e02f36a385bc8354a0a6e",
     "./src/domain/backup.js": "b44bcbe8711724402778e0ea5b46872033df4b83913454619928d32c6cc5aed5",
     "./src/domain/generator.js": "a5547ade93ac2b01ff4d7bb30a4913a9ad6713db90dbdf0d8edf90a0b0f2b774",

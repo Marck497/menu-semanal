@@ -365,6 +365,380 @@ const LIST = [
     'Saltea la cebolla, la zanahoria y el calabacín en dados con el comino.',
     'Añade los garbanzos y mezcla con el cuscús suelto con un tenedor.',
   ]),
+  // Ampliación del recetario (v0.5): recetas escritas para esta app, solo con
+  // ingredientes del catálogo.
+  rec('alubias-chorizo', 'Alubias con chorizo', 'legumbre', 25, P, [
+    ['alubias-cocidas', 200], ['chorizo', 40], ['cebolla', 50], ['pimiento-rojo', 40],
+    ['ajo', 1], ['tomate-triturado', 50], ['pimenton', 2], ['aceite-oliva', 10],
+  ], [
+    'Sofríe la cebolla, el pimiento y el ajo picados en el aceite 8 minutos.',
+    'Añade el chorizo en rodajas y el pimentón y rehoga un minuto.',
+    'Echa el tomate triturado y cuece 5 minutos.',
+    'Incorpora las alubias escurridas y un vaso de agua y cuece 10 minutos a fuego suave.',
+  ]),
+  rec('garbanzos-chorizo', 'Garbanzos guisados con chorizo y patata', 'legumbre', 35, P, [
+    ['garbanzos-cocidos', 180], ['chorizo', 40], ['patata', 120], ['zanahoria', 40],
+    ['cebolla', 40], ['ajo', 1], ['pimenton', 2], ['aceite-oliva', 10],
+  ], [
+    'Sofríe la cebolla y el ajo picados en el aceite.',
+    'Añade el chorizo en rodajas y el pimentón y rehoga un minuto.',
+    'Incorpora la patata en trozos y la zanahoria en rodajas, cubre con agua y sala.',
+    'Cuece 15 minutos, añade los garbanzos escurridos y cuece 10 minutos más.',
+  ]),
+  rec('lentejas-arroz', 'Lentejas con arroz', 'legumbre', 50, [['placa', 'olla-lenta']], [
+    ['lentejas', 70], ['arroz', 30], ['cebolla', 50], ['pimiento-rojo', 40], ['ajo', 1],
+    ['comino', 1], ['pimenton', 2], ['aceite-oliva', 10],
+  ], [
+    'Sofríe la cebolla, el pimiento y el ajo picados en el aceite.',
+    'Añade el comino y el pimentón, remueve unos segundos y echa las lentejas lavadas.',
+    'Cubre con agua, sala y cuece 25 minutos a fuego suave.',
+    'Añade el arroz y un poco más de agua si hace falta y cuece 18 minutos más.',
+  ]),
+  rec('ensalada-lentejas', 'Ensalada de lentejas', 'legumbre', 35, P, [
+    ['lentejas', 70], ['tomate', 100], ['pepino', 60], ['pimiento-rojo', 40], ['cebolla', 20],
+    ['aceite-oliva', 15], ['vinagre', 5],
+  ], [
+    'Cuece las lentejas en agua con sal unos 25 minutos, sin que se deshagan, y escúrrelas.',
+    'Deja que se templen y pica el tomate, el pepino, el pimiento y la cebolla.',
+    'Mézclalo todo y aliña con aceite, vinagre y sal.',
+  ]),
+  rec('garbanzos-calabaza', 'Garbanzos guisados con calabaza', 'legumbre', 30, P, [
+    ['garbanzos-cocidos', 180], ['calabaza', 150], ['cebolla', 50], ['ajo', 1],
+    ['tomate-triturado', 50], ['comino', 1], ['pimenton', 2], ['aceite-oliva', 10],
+  ], [
+    'Sofríe la cebolla y el ajo picados en el aceite.',
+    'Añade el comino, el pimentón y el tomate y cuece 3 minutos.',
+    'Incorpora la calabaza en dados, cubre con agua, sala y cuece 15 minutos.',
+    'Añade los garbanzos escurridos y cuece 5 minutos más.',
+  ]),
+  rec('chili-carne-alubias', 'Chili de carne con alubias y arroz', 'legumbre', 35, P, [
+    ['alubias-cocidas', 120], ['carne-picada', 80], ['tomate-triturado', 100], ['cebolla', 50],
+    ['pimiento-rojo', 40], ['comino', 1], ['pimenton', 2], ['arroz', 50], ['aceite-oliva', 10],
+  ], [
+    'Cuece el arroz en agua con sal 18 minutos y escúrrelo.',
+    'Sofríe la cebolla y el pimiento picados, añade la carne y dórala.',
+    'Añade el comino, el pimentón y el tomate y cuece 10 minutos.',
+    'Incorpora las alubias escurridas, cuece 5 minutos más y sirve con el arroz.',
+  ]),
+  rec('ensalada-alubias-atun', 'Ensalada de alubias con atún', 'legumbre', 10, [], [
+    ['alubias-cocidas', 150], ['atun', 1], ['tomate', 100], ['cebolla', 20],
+    ['pimiento-verde', 30], ['aceite-oliva', 15], ['vinagre', 5],
+  ], [
+    'Lava y escurre las alubias.',
+    'Pica el tomate, la cebolla y el pimiento y mézclalos con las alubias y el atún escurrido.',
+    'Aliña con aceite, vinagre y sal.',
+  ]),
+  rec('macarrones-chorizo', 'Macarrones gratinados con chorizo', 'pasta', 30, PH, [
+    ['macarrones', 90], ['chorizo', 35], ['tomate-frito', 80], ['cebolla', 40],
+    ['queso-rallado', 25], ['aceite-oliva', 5],
+  ], [
+    'Cuece los macarrones en agua con sal según el paquete y escúrrelos.',
+    'Sofríe la cebolla picada y el chorizo en dados, y añade el tomate frito.',
+    'Mezcla la pasta con la salsa en una fuente y cúbrela con el queso.',
+    'Gratina en el horno a 220 °C unos 8 minutos.',
+  ]),
+  rec('espaguetis-ajillo-champinones', 'Espaguetis al ajillo con champiñones', 'pasta', 20, P, [
+    ['espaguetis', 90], ['champinon', 100], ['ajo', 2], ['perejil', 3], ['aceite-oliva', 15],
+  ], [
+    'Cuece los espaguetis en agua con sal según el paquete.',
+    'Dora el ajo laminado en el aceite y añade los champiñones laminados.',
+    'Saltea 5 minutos, sala y añade el perejil picado.',
+    'Mezcla con la pasta escurrida y un chorrito del agua de cocción.',
+  ]),
+  rec('fideua-merluza', 'Fideuá de merluza', 'pasta', 30, P, [
+    ['fideos', 90], ['merluza', 100], ['tomate-triturado', 40], ['ajo', 1], ['pimenton', 1],
+    ['caldo-verduras', 250], ['aceite-oliva', 15],
+  ], [
+    'Tuesta los fideos en el aceite en una paellera o sartén ancha hasta que estén dorados y apártalos.',
+    'Sofríe el ajo picado, añade el pimentón y el tomate y cuece 3 minutos.',
+    'Echa el caldo caliente y los fideos y cuece 8 minutos.',
+    'Añade la merluza en trozos y cuece 4 minutos más, hasta que se absorba el caldo.',
+  ]),
+  rec('macarrones-calabacin-bacon', 'Macarrones con calabacín y beicon', 'pasta', 20, P, [
+    ['macarrones', 90], ['calabacin', 120], ['bacon', 30], ['nata', 50], ['queso-rallado', 15],
+    ['aceite-oliva', 5],
+  ], [
+    'Cuece los macarrones en agua con sal según el paquete.',
+    'Dora el beicon en una sartén con el aceite y añade el calabacín en dados.',
+    'Saltea 6 minutos, añade la nata y deja que espese 2 minutos.',
+    'Mezcla con la pasta escurrida y el queso.',
+  ]),
+  rec('ensalada-pasta-mediterranea', 'Ensalada de pasta mediterránea', 'pasta', 20, P, [
+    ['macarrones', 80], ['tomate', 100], ['pepino', 60], ['aceitunas', 20], ['mozzarella', 50],
+    ['oregano', 1], ['aceite-oliva', 15],
+  ], [
+    'Cuece la pasta en agua con sal, escúrrela y enfríala con agua fría.',
+    'Pica el tomate, el pepino y la mozzarella.',
+    'Mézclalo todo con las aceitunas y aliña con aceite, orégano y sal.',
+  ]),
+  rec('espaguetis-salmon', 'Espaguetis con salmón y nata', 'pasta', 20, P, [
+    ['espaguetis', 90], ['salmon', 80], ['nata', 60], ['cebolla', 30], ['aceite-oliva', 5],
+  ], [
+    'Cuece los espaguetis en agua con sal según el paquete.',
+    'Sofríe la cebolla picada, añade el salmón en dados y cocina 3 minutos.',
+    'Echa la nata, salpimienta y deja que espese 2 minutos.',
+    'Mezcla con la pasta escurrida.',
+  ]),
+  rec('pizza-verduras', 'Pizza de verduras', 'pasta', 25, [['horno']], [
+    ['masa-pizza', 0.5], ['tomate-frito', 50], ['mozzarella', 60], ['calabacin', 50],
+    ['pimiento-rojo', 30], ['champinon', 30], ['oregano', 1],
+  ], [
+    'Precalienta el horno a 220 °C.',
+    'Extiende la masa y cúbrela con el tomate, las verduras en láminas finas y la mozzarella.',
+    'Espolvorea orégano y hornea 12 a 15 minutos.',
+  ]),
+  rec('arroz-horno', 'Arroz al horno', 'arroz', 60, PH, [
+    ['arroz', 80], ['lomo-cerdo', 60], ['chorizo', 30], ['garbanzos-cocidos', 60], ['patata', 60],
+    ['tomate', 60], ['ajo', 2], ['pimenton', 1], ['caldo-pollo', 200], ['aceite-oliva', 15],
+  ], [
+    'Precalienta el horno a 220 °C.',
+    'Dora en una cazuela apta para horno la patata en rodajas, el lomo en trozos y el chorizo, y aparta la patata.',
+    'Añade el arroz y el pimentón, remueve un minuto y reparte los garbanzos.',
+    'Coloca encima la patata, el tomate en rodajas y los ajos, y echa el caldo hirviendo.',
+    'Hornea 20 minutos y deja reposar 5 minutos antes de servir.',
+  ]),
+  rec('arroz-caldoso-merluza', 'Arroz caldoso con merluza', 'arroz', 35, P, [
+    ['arroz', 70], ['merluza', 100], ['tomate-triturado', 50], ['cebolla', 40],
+    ['pimiento-rojo', 40], ['ajo', 1], ['pimenton', 1], ['caldo-verduras', 400], ['aceite-oliva', 10],
+  ], [
+    'Sofríe la cebolla, el pimiento y el ajo picados en el aceite.',
+    'Añade el pimentón y el tomate y cuece 3 minutos.',
+    'Echa el arroz, remueve y añade el caldo caliente. Cuece 15 minutos.',
+    'Incorpora la merluza en trozos y cuece 4 minutos más. Debe quedar con caldo.',
+  ]),
+  rec('arroz-champinones', 'Arroz cremoso de champiñones', 'arroz', 30, P, [
+    ['arroz', 80], ['champinon', 100], ['cebolla', 40], ['caldo-verduras', 300],
+    ['queso-rallado', 20], ['aceite-oliva', 10],
+  ], [
+    'Sofríe la cebolla picada en el aceite y añade los champiñones laminados.',
+    'Incorpora el arroz y remueve un minuto.',
+    'Ve añadiendo el caldo caliente poco a poco, sin dejar de remover, durante unos 18 minutos.',
+    'Apaga el fuego, añade el queso y remueve hasta que quede cremoso.',
+  ]),
+  rec('pollo-ajillo', 'Pollo al ajillo con patatas', 'carne', 40, P, [
+    ['pollo-muslos', 250], ['patata', 180], ['ajo', 3], ['perejil', 3], ['aceite-oliva', 20],
+  ], [
+    'Corta el pollo en trozos, salpimiéntalo y dóralo en el aceite a fuego medio unos 15 minutos.',
+    'Añade los ajos enteros machacados y un vaso de agua y cuece tapado 10 minutos.',
+    'Mientras, fríe o asa las patatas en dados.',
+    'Destapa, deja reducir la salsa, espolvorea perejil y sirve con las patatas.',
+  ]),
+  rec('pollo-guisado', 'Pollo guisado con verduras', 'carne', 45, [['placa', 'olla-lenta']], [
+    ['pollo-muslos', 250], ['patata', 150], ['zanahoria', 50], ['cebolla', 50], ['guisantes', 40],
+    ['tomate-triturado', 50], ['caldo-pollo', 200], ['aceite-oliva', 10],
+  ], [
+    'Dora el pollo salpimentado en el aceite y apártalo.',
+    'Sofríe la cebolla picada y la zanahoria en rodajas, y añade el tomate.',
+    'Vuelve a poner el pollo, añade la patata en trozos y el caldo y cuece 25 minutos.',
+    'Añade los guisantes y cuece 5 minutos más.',
+  ]),
+  rec('pechuga-empanada', 'Pechuga empanada con ensalada', 'carne', 25, P, [
+    ['pollo-pechuga', 150], ['huevo', 1], ['pan-rallado', 30], ['lechuga', 60], ['tomate', 80],
+    ['aceite-oliva', 25],
+  ], [
+    'Corta la pechuga en filetes finos y sálalos.',
+    'Pásalos por huevo batido y pan rallado.',
+    'Fríelos en el aceite caliente 2 o 3 minutos por cada lado y escúrrelos en papel.',
+    'Sirve con la lechuga y el tomate aliñados.',
+  ]),
+  rec('lomo-champinones-nata', 'Lomo con champiñones a la crema', 'carne', 25, P, [
+    ['lomo-cerdo', 150], ['champinon', 80], ['cebolla', 40], ['nata', 60], ['arroz', 50],
+    ['aceite-oliva', 10],
+  ], [
+    'Cuece el arroz en agua con sal 18 minutos y escúrrelo.',
+    'Dora el lomo en tiras en el aceite y apártalo.',
+    'Sofríe la cebolla picada y los champiñones laminados 5 minutos.',
+    'Vuelve a poner el lomo, añade la nata, cuece 3 minutos y sirve con el arroz.',
+  ]),
+  rec('pastel-patata-carne', 'Pastel de patata y carne', 'carne', 50, PH, [
+    ['carne-picada', 120], ['patata', 250], ['cebolla', 50], ['tomate-frito', 50],
+    ['queso-rallado', 20], ['aceite-oliva', 15],
+  ], [
+    'Cuece las patatas peladas en agua con sal 20 minutos y cháfalas con un poco de aceite y sal.',
+    'Sofríe la cebolla picada, añade la carne, dórala y mézclala con el tomate frito.',
+    'Pon la carne en una fuente, cúbrela con el puré y espolvorea el queso.',
+    'Gratina a 220 °C unos 10 minutos.',
+  ]),
+  rec('calabacines-rellenos', 'Calabacines rellenos de carne', 'carne', 45, PH, [
+    ['calabacin', 250], ['carne-picada', 100], ['cebolla', 40], ['tomate-frito', 50],
+    ['queso-rallado', 20], ['aceite-oliva', 10],
+  ], [
+    'Parte los calabacines a lo largo, vacíalos y hornéalos 10 minutos a 200 °C.',
+    'Sofríe la cebolla y la pulpa del calabacín picadas, añade la carne y dórala.',
+    'Mezcla con el tomate frito y rellena los calabacines.',
+    'Cubre con queso y hornea 15 minutos.',
+  ]),
+  rec('pimientos-rellenos', 'Pimientos rellenos de arroz y carne', 'carne', 60, PH, [
+    ['pimiento-rojo', 250], ['carne-picada', 80], ['arroz', 40], ['cebolla', 40],
+    ['tomate-frito', 60], ['aceite-oliva', 10],
+  ], [
+    'Cuece el arroz 10 minutos y escúrrelo.',
+    'Sofríe la cebolla picada, añade la carne, dórala y mézclala con el arroz y la mitad del tomate.',
+    'Quita la tapa y las semillas a los pimientos y rellénalos.',
+    'Colócalos en una fuente con el resto del tomate y hornea a 190 °C unos 40 minutos.',
+  ]),
+  rec('burritos-carne', 'Burritos de carne y alubias', 'carne', 25, P, [
+    ['tortillas-trigo', 2], ['carne-picada', 80], ['alubias-cocidas', 80], ['cebolla', 40],
+    ['pimiento-rojo', 40], ['tomate-triturado', 50], ['comino', 1], ['queso-rallado', 20],
+    ['aceite-oliva', 10],
+  ], [
+    'Sofríe la cebolla y el pimiento en tiras, añade la carne y dórala.',
+    'Añade el comino, el tomate y las alubias escurridas y cuece 8 minutos.',
+    'Calienta las tortillas en una sartén.',
+    'Rellénalas con la carne y el queso y enróllalas.',
+  ]),
+  rec('brochetas-pollo-cuscus', 'Brochetas de pollo con cuscús', 'carne', 25, [['placa', 'horno', 'freidora']], [
+    ['pollo-pechuga', 150], ['pimiento-rojo', 50], ['cebolla', 40], ['cuscus', 60], ['comino', 1],
+    ['limon', 0.25], ['aceite-oliva', 15],
+  ], [
+    'Corta el pollo, el pimiento y la cebolla en trozos y alíñalos con comino, limón, sal y la mitad del aceite.',
+    'Ensártalos en brochetas y hazlos a la plancha, al horno o en la freidora unos 12 minutos, dándoles la vuelta.',
+    'Hidrata el cuscús con el mismo volumen de agua hirviendo con sal y el resto del aceite, tapado 5 minutos.',
+    'Suelta el cuscús con un tenedor y sirve con las brochetas.',
+  ]),
+  rec('pollo-limon', 'Pollo al limón con arroz', 'carne', 25, P, [
+    ['pollo-pechuga', 150], ['limon', 0.5], ['ajo', 1], ['arroz', 60], ['perejil', 2],
+    ['aceite-oliva', 10],
+  ], [
+    'Cuece el arroz en agua con sal 18 minutos y escúrrelo.',
+    'Dora el pollo en dados en el aceite con el ajo picado.',
+    'Añade el zumo de limón y un chorrito de agua y deja reducir 3 minutos.',
+    'Espolvorea perejil y sirve con el arroz.',
+  ]),
+  rec('merluza-romana', 'Merluza rebozada con ensalada', 'pescado', 20, P, [
+    ['merluza', 150], ['huevo', 1], ['harina', 20], ['lechuga', 60], ['tomate', 80],
+    ['aceite-oliva', 25],
+  ], [
+    'Sala la merluza descongelada y sécala con papel.',
+    'Pásala por harina y huevo batido.',
+    'Fríela en el aceite caliente 2 o 3 minutos por cada lado.',
+    'Sirve con la lechuga y el tomate aliñados.',
+  ]),
+  rec('salmon-horno-patatas', 'Salmón al horno con patatas', 'pescado', 45, H_OR_F, [
+    ['salmon', 150], ['patata', 200], ['cebolla', 40], ['limon', 0.25], ['aceite-oliva', 15],
+  ], [
+    'Corta las patatas y la cebolla en rodajas finas, alíñalas con aceite y sal y hornéalas a 200 °C 25 minutos.',
+    'Coloca el salmón encima, con sal y unas gotas de limón.',
+    'Hornea 12 minutos más (o hazlo todo en la freidora de aire a 190 °C, reduciendo los tiempos).',
+  ]),
+  rec('patatas-merluza', 'Patatas guisadas con merluza', 'pescado', 35, P, [
+    ['patata', 200], ['merluza', 120], ['cebolla', 40], ['pimiento-verde', 40],
+    ['tomate-triturado', 40], ['ajo', 1], ['pimenton', 1], ['aceite-oliva', 10],
+  ], [
+    'Sofríe la cebolla, el pimiento y el ajo picados en el aceite.',
+    'Añade el pimentón y el tomate y remueve un minuto.',
+    'Incorpora la patata en trozos cascados, cubre con agua, sala y cuece 20 minutos.',
+    'Añade la merluza en trozos y cuece 5 minutos más.',
+  ]),
+  rec('merluza-horno-verduras', 'Merluza al horno con verduras', 'pescado', 40, H_OR_F, [
+    ['merluza', 150], ['patata', 150], ['cebolla', 40], ['pimiento-rojo', 50], ['tomate', 60],
+    ['aceite-oliva', 15],
+  ], [
+    'Corta la patata, la cebolla y el pimiento en rodajas finas, alíñalos y hornéalos a 200 °C 20 minutos.',
+    'Coloca encima la merluza salada y el tomate en rodajas.',
+    'Hornea 12 minutos más.',
+  ]),
+  rec('ensalada-campera', 'Ensalada campera', 'pescado', 30, P, [
+    ['patata', 200], ['huevo', 1], ['atun', 1], ['tomate', 80], ['pimiento-verde', 30],
+    ['cebolla', 20], ['aceitunas', 15], ['aceite-oliva', 15], ['vinagre', 5],
+  ], [
+    'Cuece las patatas en trozos 15 minutos y el huevo 10 minutos. Enfríalos.',
+    'Pica el tomate, el pimiento y la cebolla.',
+    'Mézclalo todo con el atún, las aceitunas y el huevo en trozos, y aliña con aceite, vinagre y sal.',
+  ]),
+  rec('tortilla-calabacin', 'Tortilla de calabacín y cebolla', 'huevo', 30, P, [
+    ['huevo', 2], ['calabacin', 150], ['cebolla', 50], ['aceite-oliva', 15],
+  ], [
+    'Pocha la cebolla y el calabacín en dados en el aceite a fuego suave 15 minutos.',
+    'Bate los huevos con sal y mézclalos con la verdura escurrida.',
+    'Cuaja la tortilla en una sartén pequeña por ambos lados.',
+  ]),
+  rec('huevos-rellenos', 'Huevos rellenos de atún con ensalada', 'huevo', 20, P, [
+    ['huevo', 2], ['atun', 1], ['mayonesa', 20], ['tomate-frito', 15], ['lechuga', 60],
+    ['tomate', 60],
+  ], [
+    'Cuece los huevos 10 minutos, enfríalos y pélalos.',
+    'Pártelos por la mitad y mezcla las yemas con el atún, el tomate frito y la mitad de la mayonesa.',
+    'Rellena las claras y cubre con el resto de la mayonesa.',
+    'Sirve con la lechuga y el tomate.',
+  ]),
+  rec('revuelto-espinacas', 'Revuelto de espinacas y ajos', 'huevo', 15, P, [
+    ['huevo', 2], ['espinacas', 120], ['ajo', 2], ['pan', 40], ['aceite-oliva', 10],
+  ], [
+    'Dora el ajo laminado en el aceite.',
+    'Añade las espinacas y saltéalas hasta que reduzcan.',
+    'Echa los huevos batidos con sal y remueve a fuego suave hasta que cuajen.',
+    'Sirve con el pan.',
+  ]),
+  rec('huevos-plato', 'Huevos al plato con guisantes y jamón', 'huevo', 20, [['horno', 'placa']], [
+    ['huevo', 2], ['guisantes', 60], ['jamon-serrano', 25], ['tomate-frito', 60],
+    ['pan', 40], ['aceite-oliva', 5],
+  ], [
+    'Saltea el jamón y los guisantes en el aceite 3 minutos y añade el tomate frito.',
+    'Reparte la mezcla en una cazuelita y casca encima los huevos.',
+    'Hornea a 200 °C unos 8 minutos, o tapa y cuaja en el fuego, hasta que la clara esté hecha.',
+    'Sirve con el pan.',
+  ]),
+  rec('gazpacho', 'Gazpacho con picatostes', 'verdura', 15, [], [
+    ['tomate', 300], ['pepino', 60], ['pimiento-verde', 40], ['ajo', 1], ['pan', 50],
+    ['aceite-oliva', 20], ['vinagre', 10],
+  ], [
+    'Tritura el tomate, el pepino, el pimiento, el ajo y la mitad del pan con el aceite, el vinagre y sal.',
+    'Cuélalo si quieres una textura más fina y enfríalo en la nevera.',
+    'Sirve con el resto del pan en dados, tostado si quieres.',
+  ]),
+  rec('salmorejo', 'Salmorejo con huevo y jamón', 'verdura', 20, [], [
+    ['tomate', 300], ['pan', 70], ['ajo', 1], ['aceite-oliva', 25], ['huevo', 1],
+    ['jamon-serrano', 20],
+  ], [
+    'Tritura el tomate con el pan, el ajo y sal hasta que quede fino.',
+    'Añade el aceite poco a poco sin dejar de triturar.',
+    'Cuece el huevo 10 minutos y pícalo.',
+    'Sirve el salmorejo frío con el huevo y el jamón por encima.',
+  ]),
+  rec('menestra-verduras', 'Menestra de verduras', 'verdura', 30, P, [
+    ['judias-verdes', 100], ['guisantes', 60], ['zanahoria', 60], ['patata', 120], ['cebolla', 40],
+    ['ajo', 1], ['aceite-oliva', 15],
+  ], [
+    'Cuece la patata y la zanahoria en trozos y las judías troceadas en agua con sal 15 minutos.',
+    'Añade los guisantes y cuece 5 minutos más. Escurre.',
+    'Sofríe la cebolla y el ajo picados en el aceite.',
+    'Saltea las verduras en el sofrito 3 minutos.',
+  ]),
+  rec('crema-zanahoria', 'Crema de zanahoria', 'verdura', 30, P, [
+    ['zanahoria', 200], ['patata', 80], ['cebolla', 50], ['caldo-verduras', 250],
+    ['pan', 30], ['aceite-oliva', 10],
+  ], [
+    'Sofríe la cebolla picada en el aceite.',
+    'Añade la zanahoria y la patata en trozos y el caldo.',
+    'Cuece 20 minutos y tritura hasta que quede fina.',
+    'Sirve con el pan tostado en dados.',
+  ]),
+  rec('berenjenas-parmesana', 'Berenjenas gratinadas con tomate y queso', 'verdura', 40, [['horno']], [
+    ['berenjena', 250], ['tomate-frito', 80], ['mozzarella', 60], ['queso-rallado', 15],
+    ['oregano', 1], ['aceite-oliva', 15],
+  ], [
+    'Corta la berenjena en rodajas, píntala con aceite y sal y hornéala a 200 °C 15 minutos.',
+    'En una fuente, alterna capas de berenjena, tomate y mozzarella.',
+    'Termina con queso rallado y orégano y hornea 15 minutos más.',
+  ]),
+  rec('quesadillas-verduras', 'Quesadillas de verduras', 'verdura', 20, P, [
+    ['tortillas-trigo', 2], ['mozzarella', 60], ['pimiento-rojo', 50], ['cebolla', 40],
+    ['champinon', 50], ['aceite-oliva', 10],
+  ], [
+    'Saltea la cebolla, el pimiento en tiras y los champiñones laminados en el aceite 6 minutos.',
+    'Reparte las verduras y la mozzarella sobre una tortilla y tápala con la otra.',
+    'Dórala en una sartén 2 o 3 minutos por cada lado y córtala en triángulos.',
+  ]),
+  rec('hamburguesa-lentejas', 'Hamburguesa de lentejas', 'legumbre', 50, P, [
+    ['lentejas', 60], ['zanahoria', 40], ['cebolla', 30], ['pan-rallado', 20], ['huevo', 0.5],
+    ['comino', 1], ['pan-hamburguesa', 1], ['lechuga', 30], ['tomate', 50], ['aceite-oliva', 15],
+  ], [
+    'Cuece las lentejas en agua con sal 25 minutos y escúrrelas bien.',
+    'Chafa las lentejas con la zanahoria rallada, la cebolla picada, el huevo, el pan rallado, el comino y sal.',
+    'Forma las hamburguesas y dóralas en el aceite 3 minutos por cada lado.',
+    'Sirve en el pan con la lechuga y el tomate.',
+  ]),
 ];
 
 export const RECIPES = Object.freeze(LIST);
