@@ -18,11 +18,12 @@ test('ingredientes: ids únicos y campos válidos', () => {
     for (const v of i.n) assert.ok(Number.isFinite(v) && v >= 0);
     for (const f of i.flags) assert.ok(['meat', 'fish', 'dairy', 'egg', 'gluten'].includes(f), `${i.id}: flag ${f}`);
     assert.ok(i.kw.length > 0);
+    for (const c of i.notIn) assert.ok(CHAINS.some((ch) => ch.id === c), `${i.id}: cadena ${c}`);
   }
 });
 
-test('recetas: 83, ids únicos, ingredientes conocidos y cantidades positivas', () => {
-  assert.equal(RECIPES.length, 83);
+test('recetas: 104, ids únicos, ingredientes conocidos y cantidades positivas', () => {
+  assert.equal(RECIPES.length, 104);
   const ids = new Set();
   for (const r of RECIPES) {
     assert.ok(!ids.has(r.id), `id repetido ${r.id}`);
@@ -58,4 +59,16 @@ test('cadenas: cinco, con índice y todos los pasillos ordenados', () => {
     assert.deepEqual([...c.aisles].sort(), Object.keys(AISLES).sort(), `${c.id}: pasillos`);
   }
   assert.deepEqual(ZONES.map((z) => z.id), ['mad', 'cac', 'bad']);
+});
+
+test('recetas asiáticas: al menos 20, con su cocina marcada y salsas asiáticas en uso', () => {
+  const asian = RECIPES.filter((r) => r.cuisine === 'asiatica');
+  assert.ok(asian.length >= 20);
+  const used = new Set(asian.flatMap((r) => r.ingredients.map((i) => i.id)));
+  for (const id of ['salsa-ostras', 'gochujang', 'aceite-sesamo', 'jengibre', 'kimchi', 'pasta-curry-rojo', 'fideos-arroz', 'noodles']) {
+    assert.ok(used.has(id), `sin receta con ${id}`);
+  }
+  // Ningún ingrediente del catálogo queda sin usar.
+  const all = new Set(RECIPES.flatMap((r) => r.ingredients.map((i) => i.id)));
+  for (const i of INGREDIENTS) assert.ok(all.has(i.id), `${i.id} sin usar`);
 });

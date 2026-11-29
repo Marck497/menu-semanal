@@ -118,6 +118,7 @@ export function renderShopping(ctx) {
     getIngredient,
     shopping: state.shopping,
     formatQty: quantity,
+    chainId: chain?.id,
   });
   const title = `Lista de la compra · ${chain?.name ?? ''} · ${dateEs(ctx.today)}`;
 
@@ -184,7 +185,7 @@ export function renderShopping(ctx) {
         checked: it.checked,
         onToggle: () => ctx.store.dispatch({ type: 'TOGGLE_CHECK', key: it.key }),
         name: it.name,
-        detail: it.custom ? 'Artículo propio' : `${it.detail} · necesitas ${it.need}`,
+        detail: it.custom ? 'Artículo propio' : `${it.detail} · necesitas ${it.need}${it.scarce ? ` · puede no estar en ${chain?.name ?? 'tu súper'}` : ''}`,
         side: it.custom ? null : euros(it.cost),
         extra: it.custom
           ? h('button', {

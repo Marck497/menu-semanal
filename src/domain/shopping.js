@@ -61,8 +61,9 @@ export function aisleName(aisles, id) {
  * @param {(id: string) => any} o.getIngredient
  * @param {{checked: object, custom: object[]}} o.shopping
  * @param {(qty: number, unit: string) => string} o.formatQty
+ * @param {string} [o.chainId]       cadena elegida, para avisar de lo que no suele tener
  */
-export function buildShoppingList({ lines, aisleOrder, aisles, getIngredient, shopping, formatQty }) {
+export function buildShoppingList({ lines, aisleOrder, aisles, getIngredient, shopping, formatQty, chainId }) {
   const checked = shopping?.checked ?? {};
   const groups = new Map();
   const pantry = [];
@@ -91,6 +92,7 @@ export function buildShoppingList({ lines, aisleOrder, aisles, getIngredient, sh
       origin: line.origin,
       checked: checked[key] === true,
       custom: false,
+      scarce: Boolean(chainId) && ing.notIn.includes(chainId),
     });
   }
   for (const c of shopping?.custom ?? []) {
