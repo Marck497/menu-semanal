@@ -6,7 +6,7 @@ import { createStore, initialState, loadState } from './store/state.js';
 import { CHAINS, CHAIN_IDS, getChain } from './data/chains.js';
 import { ZONE_IDS } from './data/zones.js';
 import { INGREDIENTS, INGREDIENT_IDS, getIngredient } from './data/ingredients.js';
-import { RECIPES, APPLIANCES, RECIPE_TYPES, getBaseRecipe } from './data/recipes.js';
+import { RECIPES, APPLIANCES, RECIPE_TYPES } from './data/recipes.js';
 import bundledPack from './data/prices.js';
 import { PRICE_KEYS } from './data/keys.js';
 import { normalizeProfile } from './domain/profile.js';
@@ -19,6 +19,8 @@ import { renderWeek } from './ui/views/week.js';
 import { renderSettings } from './ui/views/settings.js';
 import { renderUpcoming } from './ui/views/upcoming.js';
 import { renderShopping } from './ui/views/shopping.js';
+import { renderRecipes } from './ui/views/recipes.js';
+import { createPhotoStore } from './ui/photo.js';
 
 // No dejamos que otra web nos meta en un iframe (la CSP en <meta> no admite
 // frame-ancestors, así que lo comprobamos aquí).
@@ -61,9 +63,21 @@ function applyTheme(theme) {
   else delete root.dataset.theme;
 }
 
+/** '#/receta/abc' → { route: 'receta', param: 'abc' }. Solo [a-z0-9-]. */
 function currentRoute() {
-  const m = /^#\/([a-z]+)$/.exec(location.hash);
-  return m ? m[1] : 'semana';
+  const m = /^#\/([a-z]+)(?:\/([a-z0-9-]{1,60}))?(?:\/([a-z0-9-]{1,60}))?$/.exec(location.hash);
+  if (!m) return { route: 'semana', parts: [] };
+  return { route: m[1], parts: [m[2], m[3]].filter(Boolean) };
+}
+
+// Recetario completo (base + propias). Se recalcula solo si cambian las propias.
+let recipeCache = { mine: null, list: RECIPES, byId: new Map(RECIPES.map((r) => [r.id, r])) };
+function recipeCatalog(state) {
+  if (recipeCache.mine !== state.myRecipes) {
+    const list = [...RECIPES, ...state.myRecipes];
+    recipeCache = { mine: state.myRecipes, list, byId: new Map(list.map((r) => [r.id, r])) };
+  }
+  return recipeCache;
 }
 
 async function main() {
@@ -105,6 +119,9 @@ async function main() {
     saving = false;
   }
   const store = createStore(startState, save);
+  // Fotos de recetas propias: Blob en IndexedDB, mostradas con URL blob:.
+  const photos = createPhotoStore(db, () => render());
+  photos.cleanup(new Set(startState.myRecipes.filter((r) => r.photo).map((r) => r.id))).catch(() => {});
 
   const packResult = await loadPack();
   const today = todayIso();
@@ -130,7 +147,7 @@ async function main() {
 
   function generate(state, { currentPlan = state.plan, profile = state.profile, fillOnly = false } = {}) {
     const result = generatePlan({
-      recipes: RECIPES,
+      recipes: recipeCatalog(state).list,
       profile,
       currentPlan,
       favorites: state.favorites,
@@ -191,7 +208,8 @@ async function main() {
   // Derivados que dependen del estado: se recalculan en cada render.
   function derive(state) {
     const priceCtx = priceContextFor(state);
-    const needs = planNeeds(state.plan, getBaseRecipe, state.profile.people);
+    const { byId } = recipeCatalog(state);
+    const needs = planNeeds(state.plan, (id) => byId.get(id) ?? null, state.profile.people);
     return {
       priceCtx,
       priced: priceNeeds(needs, priceCtx, new Set(state.pantry)),
@@ -208,28 +226,33 @@ async function main() {
   function render() {
     const state = store.getState();
     applyTheme(state.settings.theme);
-    let route = currentRoute();
+    let { route, parts } = currentRoute();
     const needsProfile = !state.profile || !state.plan;
     if (needsProfile && route !== 'ajustes') route = 'perfil';
 
-    const ctx = { state, store, actions, getRecipe: getBaseRecipe, recipes: RECIPES, rerender: render, today };
+    const cat = recipeCatalog(state);
+    const ctx = {
+      state, store, actions, getRecipe: (id) => cat.byId.get(id) ?? null, recipes: cat.list, rerender: render, today, photos, route: parts,
+    };
     let view;
     if (route === 'perfil') view = renderOnboarding(ctx);
     else if (route === 'ajustes') view = renderSettings({ ...ctx, derived: { packStatus } });
     else if (route === 'semana') view = renderWeek({ ...ctx, derived: derive(state) });
     else if (route === 'compra') view = renderShopping({ ...ctx, derived: derive(state) });
-    else if (route === 'recetas' || route === 'gasto') view = renderUpcoming(route);
+    else if (route === 'recetas' || route === 'receta') view = renderRecipes({ ...ctx, derived: derive(state), route: [route, ...parts] });
+    else if (route === 'gasto') view = renderUpcoming(route);
     else view = renderWeek({ ...ctx, derived: derive(state) });
 
     const scroll = window.scrollY;
     mount(mainEl, view);
-    if (route === lastRoute) window.scrollTo(0, scroll);
+    const routeKey = [route, ...parts].join('/');
+    if (routeKey === lastRoute) window.scrollTo(0, scroll);
     else window.scrollTo(0, 0);
-    lastRoute = route;
+    lastRoute = routeKey;
 
     mount(nav, TABS.map((t) => h('a', {
       href: `#/${t.id}`,
-      class: ['tab', route === t.id && 'is-active'],
+      class: ['tab', (route === t.id || (t.id === 'recetas' && route === 'receta')) && 'is-active'],
       'aria-current': route === t.id ? 'page' : null,
     }, t.label)));
     nav.hidden = needsProfile;

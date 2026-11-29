@@ -29,6 +29,8 @@ require-trusted-types-for 'script'; trusted-types menu-sw
 | Enlaces externos | `safeUrl()` solo admite `https:`, rutas relativas y anclas; se abren con `rel="noopener noreferrer"` |
 | Repo o despliegue comprometido | Acciones de CI fijadas por hash; el código nuevo no se activa sin que el usuario acepte; packs firmados |
 | Lista de la compra importada (fichero de otra persona) | Máx. 200 KB y 300 artículos; formato y versión exactos; campos desconocidos = rechazo; textos recortados (80/60 caracteres) y sin caracteres de control, invisibles ni de dirección (U+202E…); pasillos desconocidos pasan a "Otros"; se pinta solo con `textContent` |
+| Receta importada pegando texto | Máx. 20.000 caracteres; se extrae solo texto plano recortado y sin caracteres de control ni bidi; ingredientes solo del catálogo; todo pasa por `validateRecipe` y se pinta con `textContent` |
+| Fotos de recetas | Solo JPEG/PNG/WebP de hasta 15 MB elegidos por el usuario; se recodifican en `<canvas>` (se pierden EXIF y ubicación); solo locales (Blob en IndexedDB, URL `blob:` del propio origen; `h()` solo acepta `blob:` de este origen en `<img src>`) |
 | Descarga de ficheros | El fichero se crea en memoria (`Blob`) y la URL `blob:` se revoca enseguida; `h()` sigue sin admitir `blob:` en `href` |
 | Datos guardados corruptos | `loadState` valida y descarta lo que no cuadra (plan, sobras huérfanas, casillas, artículos propios y lista recibida) |
 
