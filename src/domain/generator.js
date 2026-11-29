@@ -30,10 +30,12 @@ export const DEFAULT_ATTEMPTS = 400;
  * @param {(id: string) => any} o.getIngredient
  * @param {number} o.seed
  * @param {number} [o.attempts]
+ * @param {boolean} [o.fillOnly]   conserva TODAS las recetas del plan actual y
+ *                                  solo rellena los huecos vacíos
  */
 export function generatePlan({
   recipes, profile, currentPlan = null, favorites = [], discarded = [],
-  priceCtx, pantry, getIngredient, seed, attempts = DEFAULT_ATTEMPTS,
+  priceCtx, pantry, getIngredient, seed, attempts = DEFAULT_ATTEMPTS, fillOnly = false,
 }) {
   const rand = createRng(seed);
   const keys = slotKeys(profile.meals);
@@ -44,12 +46,12 @@ export function generatePlan({
   const discardedSet = new Set(discarded);
   const budget = weeklyBudget(profile);
 
-  // Plan base con los huecos bloqueados (y sus sobras) del plan actual.
+  // Plan base con los huecos bloqueados (o todos, con fillOnly) y sus sobras.
   const base = emptyPlan(profile.meals);
   if (currentPlan && currentPlan.meals === profile.meals) {
     for (const k of keys) {
       const v = currentPlan.slots[k];
-      if (isRecipeSlot(v) && v.locked && byId.has(v.recipeId)) base.slots[k] = { ...v };
+      if (isRecipeSlot(v) && (v.locked || fillOnly) && byId.has(v.recipeId)) base.slots[k] = { ...v };
     }
     for (const k of keys) {
       const v = currentPlan.slots[k];

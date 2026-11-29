@@ -49,7 +49,7 @@ test('rechaza firma mala, clave desconocida, avisos y fechas futuras', async () 
 });
 
 test('el módulo generado escapa caracteres peligrosos', () => {
-  const src = moduleSource({ payload: '</script> x', sig: 'AA==', keyId: 'k1' });
+  const src = moduleSource({ payload: '</script>\u2028x', sig: 'AA==', keyId: 'k1' });
   assert.ok(!src.includes('</script>'));
-  assert.ok(!src.includes(' '));
+  assert.ok(!src.includes('\u2028'));
 });

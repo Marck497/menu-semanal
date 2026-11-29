@@ -19,7 +19,7 @@ test('deshacer vuelve al estado anterior y persiste cada cambio', () => {
   const store = createStore(initialState(), (s) => saved.push(s));
   const plan = emptyPlan('cena');
   store.dispatch({ type: 'SET_PLAN', plan });
-  assert.equal(store.getState().plan, plan);
+  assert.deepEqual(store.getState().plan, plan);
   assert.equal(store.canUndo(), true);
   store.undo();
   assert.equal(store.getState().plan, null);
@@ -83,4 +83,74 @@ test('loadState sin perfil válido no carga el plan', () => {
   const s = loadState({ schema: 1, profile: { budget: -3 }, plan: emptyPlan('cena') }, LOAD);
   assert.equal(s.profile, null);
   assert.equal(s.plan, null);
+});
+
+test('editar el plan se puede deshacer paso a paso', () => {
+  const store = createStore({ ...initialState(), plan: emptyPlan('cena') });
+  store.dispatch({ type: 'EDIT_PLAN', edit: { op: 'set', key: 'lun-cena', recipeId: 'tortilla-patatas' } });
+  store.dispatch({ type: 'EDIT_PLAN', edit: { op: 'covers', key: 'lun-cena', covers: 2 } });
+  assert.deepEqual(store.getState().plan.slots['mar-cena'], { leftoverOf: 'lun-cena' });
+  store.undo();
+  assert.equal(store.getState().plan.slots['mar-cena'], null);
+  assert.equal(store.getState().plan.slots['lun-cena'].recipeId, 'tortilla-patatas');
+  store.undo();
+  assert.equal(store.getState().plan.slots['lun-cena'], null);
+  // Una edición que no cambia nada no entra en el historial.
+  store.dispatch({ type: 'EDIT_PLAN', edit: { op: 'clear', key: 'nope' } });
+  assert.equal(store.canUndo(), false);
+});
+
+test('cambiar el modo de comidas actualiza perfil y plan en un solo paso', () => {
+  const profile = normalizeProfile(BASE_PROFILE, CATALOG).profile;
+  const plan = { meals: 'cena', slots: { ...emptyPlan('cena').slots, 'lun-cena': { recipeId: 'tortilla-patatas', covers: 1, locked: false } } };
+  const store = createStore({ ...initialState(), profile, plan });
+  store.dispatch({ type: 'SET_MEAL_MODE', meals: 'comida-cena' });
+  assert.equal(store.getState().profile.meals, 'comida-cena');
+  assert.equal(store.getState().plan.slots['lun-comida'], null);
+  assert.equal(store.getState().plan.slots['lun-cena'].recipeId, 'tortilla-patatas');
+  store.undo();
+  assert.equal(store.getState().profile.meals, 'cena');
+});
+
+test('lista de la compra: marcar, artículos propios y lista recibida', () => {
+  const store = createStore(initialState());
+  store.dispatch({ type: 'TOGGLE_CHECK', key: 'ing:arroz' });
+  store.dispatch({ type: 'TOGGLE_CHECK', key: '__proto__' });
+  assert.deepEqual(store.getState().shopping.checked, { 'ing:arroz': true });
+  store.dispatch({ type: 'ADD_CUSTOM', id: 'c1', text: '  Papel\nde cocina ', aisle: 'luna' });
+  store.dispatch({ type: 'ADD_CUSTOM', id: 'c1', text: 'Duplicado' });
+  store.dispatch({ type: 'ADD_CUSTOM', id: 'c2', text: '   ' });
+  assert.deepEqual(store.getState().shopping.custom, [{ id: 'c1', text: 'Papel de cocina', aisle: 'otros' }]);
+  store.dispatch({ type: 'TOGGLE_CHECK', key: 'custom:c1' });
+  store.dispatch({ type: 'REMOVE_CUSTOM', id: 'c1' });
+  assert.deepEqual(store.getState().shopping, { checked: { 'ing:arroz': true }, custom: [] });
+  store.undo();
+  assert.equal(store.getState().shopping.custom.length, 1);
+
+  const list = { format: 'menu-semanal/shopping-list', version: 1, createdAt: '2026-11-29', items: [{ aisle: 'carne', text: 'Pollo' }] };
+  store.dispatch({ type: 'SET_RECEIVED', list: { ...list, items: 'no' } });
+  assert.equal(store.getState().received, null);
+  store.dispatch({ type: 'SET_RECEIVED', list });
+  store.dispatch({ type: 'TOGGLE_RECEIVED_CHECK', index: 0 });
+  store.dispatch({ type: 'TOGGLE_RECEIVED_CHECK', index: 7 });
+  assert.deepEqual(store.getState().received.checked, [0]);
+  store.dispatch({ type: 'CLEAR_RECEIVED' });
+  assert.equal(store.getState().received, null);
+});
+
+test('loadState sanea lista de la compra, lista recibida y sobras guardadas', () => {
+  const profile = BASE_PROFILE;
+  const raw = {
+    ...initialState(),
+    profile,
+    plan: { meals: 'cena', slots: { 'lun-cena': { recipeId: 'tortilla-patatas', covers: 2, locked: false }, 'mar-cena': { leftoverOf: 'lun-cena' }, 'jue-cena': { leftoverOf: 'xxx' } } },
+    shopping: { checked: { 'ing:arroz': true, malo: true }, custom: [{ id: 'a', text: 'Pan', aisle: 'panaderia' }, 'x'] },
+    received: { format: 'menu-semanal/shopping-list', version: 1, createdAt: '2026-11-29', items: [{ aisle: 'carne', text: 'Pollo' }], checked: [0, 5, 'x'] },
+  };
+  const s = loadState(raw, LOAD);
+  assert.deepEqual(s.shopping, { checked: { 'ing:arroz': true }, custom: [{ id: 'a', text: 'Pan', aisle: 'panaderia' }] });
+  assert.deepEqual(s.received.checked, [0]);
+  assert.deepEqual(s.plan.slots['mar-cena'], { leftoverOf: 'lun-cena' });
+  assert.equal(s.plan.slots['jue-cena'], null);
+  assert.equal(loadState({ ...raw, received: { format: 'x' } }, LOAD).received, null);
 });
