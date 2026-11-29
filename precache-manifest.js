@@ -1,7 +1,7 @@
 // Generado por tools/build-sw-manifest.mjs. No editar a mano.
 self.PRECACHE = Object.freeze({
-  version: '0ae937721b4b',
-  codeHash: '8e1a09c3de40a531',
+  version: '2d4700477959',
+  codeHash: 'e46a9d40b22f7e2b',
   dataHash: '87895ac183166f5f',
   files: Object.freeze([
     "./",
