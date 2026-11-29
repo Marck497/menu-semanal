@@ -27,12 +27,14 @@ const JS_RULES = [
   { re: /\bcreateContextualFragment\b/, msg: 'createContextualFragment' },
   { re: /\bDOMParser\b/, msg: 'DOMParser' },
   { re: /javascript:/i, msg: 'URL javascript:' },
-  { re: /\bXMLHttpRequest\b/, msg: 'XMLHttpRequest' },
-  { re: /\bWebSocket\b/, msg: 'WebSocket' },
-  { re: /\bEventSource\b/, msg: 'EventSource' },
+  { re: /\bXMLHttpRequest\b/, msg: 'XMLHttpRequest', allowIn: ['src/ocr/ocr-worker.js'] }, // el worker de OCR solo lo nombra para borrarlo
+  { re: /\bWebSocket\b/, msg: 'WebSocket', allowIn: ['src/ocr/ocr-worker.js'] }, // el worker de OCR solo lo nombra para borrarlo
+  { re: /\bEventSource\b/, msg: 'EventSource', allowIn: ['src/ocr/ocr-worker.js'] }, // el worker de OCR solo lo nombra para borrarlo
   { re: /\bsendBeacon\b/, msg: 'sendBeacon' },
-  { re: /\bfetch\s*\(/, msg: 'fetch', allowIn: ['sw.js'] },
-  { re: /\bimportScripts\s*\(/, msg: 'importScripts', allowIn: ['sw.js'] },
+  // El worker de OCR descarga sus ficheros de vendor/tesseract/ (mismo origen,
+  // con huella SHA-256) y después se queda sin red: ver src/ocr/ocr-worker.js.
+  { re: /\bfetch\s*\(/, msg: 'fetch', allowIn: ['sw.js', 'src/ocr/ocr-worker.js'] },
+  { re: /\bimportScripts\s*\(/, msg: 'importScripts', allowIn: ['sw.js', 'src/ocr/ocr-worker.js'] },
   { re: /\blocalStorage\b|\bsessionStorage\b/, msg: 'localStorage/sessionStorage (usa IndexedDB)' },
   { re: /\bhttp:\/\//, msg: 'URL http:// (sin cifrar)' },
   { re: /(?<!new\s)\bFunction\s*\(/, msg: 'Function()' },

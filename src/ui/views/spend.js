@@ -11,6 +11,7 @@ import { INGREDIENTS, getIngredient } from '../../data/ingredients.js';
 import { euros, quantity, dateEs, parseDecimal, priceChange, unitPriceText } from '../format.js';
 import { historyKey, lastChange, recentChanges, UNIT_PRICE_LABEL } from '../../domain/price-history.js';
 import { activeOffer, offerLabel, OFFER_KINDS, isActive } from '../../domain/offers.js';
+import { renderScan } from './scan.js';
 
 const HISTORY_ORIGIN = { ...ORIGIN_LABELS, ticket: 'Ticket' };
 
@@ -89,6 +90,8 @@ function addSpendForm(ctx) {
 
   return h('section', { class: 'card stack-sm', 'aria-label': 'Apuntar ticket' },
     h('h2', { class: 'card-title' }, 'Apuntar un ticket'),
+    h('a', { href: '#/gasto/escanear', class: 'btn btn-primary btn-block' }, 'Escanear ticket con la cámara'),
+    h('p', { class: 'hint' }, 'O apúntalo a mano:'),
     errors,
     h('div', { class: 'row' },
       h('label', { class: 'inline-field' }, 'Fecha', date),
@@ -335,5 +338,6 @@ function renderPrices(ctx) {
 }
 
 export function renderSpend(ctx) {
+  if (ctx.route[0] === 'escanear') return renderScan(ctx);
   return ctx.route[0] === 'precios' ? renderPrices(ctx) : renderSpendHome(ctx);
 }
