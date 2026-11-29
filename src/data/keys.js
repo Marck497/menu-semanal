@@ -2,7 +2,9 @@
 // Formato: { [keyId]: 'clave pública en base64 (32 bytes, formato raw)' }.
 //
 // La clave privada vive solo en los secretos del repo privado de precios.
-// Mientras esta lista esté vacía, la app rechaza cualquier pack firmado y solo
-// acepta packs que importes tú a mano (marcados como "importado por ti").
+// keyId = primeros 16 caracteres hex del SHA-256 de la clave pública raw.
 
-export const PRICE_KEYS = Object.freeze({});
+export const PRICE_KEYS = Object.freeze({
+  // Clave de firma del repo de precios, creada el 2026-11-29.
+  '2851936656d0db35': 'AkUys1V/Ou61EZWUhDwOSYcwNdjm4i7QklxrDlBQDdM=',
+});
