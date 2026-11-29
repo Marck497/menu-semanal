@@ -17,10 +17,14 @@ import { generatePlan } from './domain/generator.js';
 import { renderOnboarding } from './ui/views/onboarding.js';
 import { renderWeek } from './ui/views/week.js';
 import { renderSettings } from './ui/views/settings.js';
-import { renderUpcoming } from './ui/views/upcoming.js';
+import { renderSpend } from './ui/views/spend.js';
 import { renderShopping } from './ui/views/shopping.js';
 import { renderRecipes } from './ui/views/recipes.js';
 import { createPhotoStore } from './ui/photo.js';
+import { buildBackup, parseBackup, bytesToBase64 } from './domain/backup.js';
+import { applySwaps } from './domain/swaps.js';
+import { downloadJson } from './ui/share.js';
+import { APP_VERSION } from './version.js';
 
 // No dejamos que otra web nos meta en un iframe (la CSP en <meta> no admite
 // frame-ancestors, así que lo comprobamos aquí).
@@ -57,25 +61,30 @@ async function loadPack() {
   return { kind: 'ok', pack: parsed.pack, warnings: parsed.warnings };
 }
 
-function applyTheme(theme) {
+function applyAppearance(settings) {
   const root = document.documentElement;
-  if (theme === 'light' || theme === 'dark') root.dataset.theme = theme;
+  if (settings.theme === 'light' || settings.theme === 'dark') root.dataset.theme = settings.theme;
   else delete root.dataset.theme;
+  root.dataset.accent = settings.accent;
+  root.dataset.font = settings.fontSize;
+  if (settings.compact) root.dataset.density = 'compact';
+  else delete root.dataset.density;
 }
 
 /** '#/receta/abc' → { route: 'receta', param: 'abc' }. Solo [a-z0-9-]. */
 function currentRoute() {
   const m = /^#\/([a-z]+)(?:\/([a-z0-9-]{1,60}))?(?:\/([a-z0-9-]{1,60}))?$/.exec(location.hash);
-  if (!m) return { route: 'semana', parts: [] };
+  if (!m) return { route: null, parts: [] };
   return { route: m[1], parts: [m[2], m[3]].filter(Boolean) };
 }
 
-// Recetario completo (base + propias). Se recalcula solo si cambian las propias.
-let recipeCache = { mine: null, list: RECIPES, byId: new Map(RECIPES.map((r) => [r.id, r])) };
+// Recetario completo (base + propias) con los cambios fijos de ingrediente
+// aplicados. Se recalcula solo si cambian las propias o los cambios.
+let recipeCache = { mine: null, swaps: null, list: RECIPES, byId: new Map(RECIPES.map((r) => [r.id, r])) };
 function recipeCatalog(state) {
-  if (recipeCache.mine !== state.myRecipes) {
-    const list = [...RECIPES, ...state.myRecipes];
-    recipeCache = { mine: state.myRecipes, list, byId: new Map(list.map((r) => [r.id, r])) };
+  if (recipeCache.mine !== state.myRecipes || recipeCache.swaps !== state.swaps) {
+    const list = [...RECIPES, ...state.myRecipes].map((r) => applySwaps(r, state.swaps, getIngredient));
+    recipeCache = { mine: state.myRecipes, swaps: state.swaps, list, byId: new Map(list.map((r) => [r.id, r])) };
   }
   return recipeCache;
 }
@@ -91,12 +100,13 @@ async function main() {
   }
 
   const raw = await db.get('state', 'app').catch(() => null);
-  const startState = loadState(raw, {
+  const LOAD_OPTIONS = {
     normalizeProfile: normalize,
     defaultPantry: DEFAULT_PANTRY,
     ingredientIds: INGREDIENT_IDS,
     recipeIds: RECIPES.map((r) => r.id),
-  });
+  };
+  const startState = loadState(raw, LOAD_OPTIONS);
 
   // Guardado inmediato tras cada cambio. Si ya hay una escritura en curso, se
   // guarda el último estado al terminar (nunca se pierde el último cambio ni se
@@ -197,6 +207,31 @@ async function main() {
       location.hash = '#/semana';
       return result;
     },
+    parseBackup(text) {
+      return parseBackup(text, (raw) => loadState(raw, LOAD_OPTIONS));
+    },
+    async downloadBackup() {
+      const state = store.getState();
+      const photoData = {};
+      for (const r of state.myRecipes.filter((x) => x.photo)) {
+        const blob = await db.get('photos', r.id).catch(() => null);
+        if (blob instanceof Blob) photoData[r.id] = `data:${blob.type || 'image/jpeg'};base64,${bytesToBase64(new Uint8Array(await blob.arrayBuffer()))}`;
+      }
+      downloadJson(`menu-semanal-copia-${todayIso()}.json`, buildBackup(state, photoData, { appVersion: APP_VERSION, createdAt: todayIso() }));
+      showToast('Copia descargada. Guárdala en un sitio seguro: contiene todos tus datos.');
+    },
+    async restoreBackup(parsed) {
+      try {
+        await db.clearAll();
+        for (const p of parsed.photos) await db.put('photos', p.id, new Blob([p.bytes], { type: p.type }));
+        await db.put('state', 'app', parsed.state);
+      } catch {
+        showToast('No se ha podido restaurar la copia.');
+        return;
+      }
+      location.hash = '#/semana';
+      location.reload();
+    },
     async clearAll() {
       await db.clearAll();
       store.dispatch({ type: 'RESET', state: initialState(DEFAULT_PANTRY) });
@@ -225,8 +260,9 @@ async function main() {
 
   function render() {
     const state = store.getState();
-    applyTheme(state.settings.theme);
+    applyAppearance(state.settings);
     let { route, parts } = currentRoute();
+    route ??= state.settings.tabOrder[0];
     const needsProfile = !state.profile || !state.plan;
     if (needsProfile && route !== 'ajustes') route = 'perfil';
 
@@ -237,10 +273,10 @@ async function main() {
     let view;
     if (route === 'perfil') view = renderOnboarding(ctx);
     else if (route === 'ajustes') view = renderSettings({ ...ctx, derived: { packStatus } });
+    else if (route === 'gasto') view = renderSpend({ ...ctx, derived: derive(state), route: parts });
     else if (route === 'semana') view = renderWeek({ ...ctx, derived: derive(state) });
-    else if (route === 'compra') view = renderShopping({ ...ctx, derived: derive(state) });
+    else if (route === 'compra') view = renderShopping({ ...ctx, derived: derive(state), route: parts });
     else if (route === 'recetas' || route === 'receta') view = renderRecipes({ ...ctx, derived: derive(state), route: [route, ...parts] });
-    else if (route === 'gasto') view = renderUpcoming(route);
     else view = renderWeek({ ...ctx, derived: derive(state) });
 
     const scroll = window.scrollY;
@@ -250,7 +286,8 @@ async function main() {
     else window.scrollTo(0, 0);
     lastRoute = routeKey;
 
-    mount(nav, TABS.map((t) => h('a', {
+    const tabs = state.settings.tabOrder.map((id) => TABS.find((t) => t.id === id)).filter(Boolean);
+    mount(nav, tabs.map((t) => h('a', {
       href: `#/${t.id}`,
       class: ['tab', (route === t.id || (t.id === 'recetas' && route === 'receta')) && 'is-active'],
       'aria-current': route === t.id ? 'page' : null,

@@ -49,3 +49,21 @@ Compartir (solo lo no marcado):
 - **Fotos**: JPEG/PNG/WebP elegidos por el usuario, recodificados en `<canvas>` a JPEG ≤1280 px (sin EXIF ni GPS), guardados como Blob en el almacén `photos` y mostrados con URL `blob:`. Las fotos de recetas borradas se eliminan al siguiente arranque (así "Deshacer" puede recuperar la receta con su foto).
 - **Favoritas / descartadas**: excluyentes. Las tarjetas (Descubrir) mandan a una u otra; las descartadas no las propone el generador. Todo se puede deshacer.
 - **Colecciones**: `{ id, name, recipeIds }`, máx. 50.
+
+## Gasto y precios propios
+
+- **Gasto** (`src/domain/spend.js`): apuntes `{ id, date, amount, chainId, note }` agrupados por semana (lunes a domingo). La gráfica muestra 12 semanas frente al presupuesto; media y ahorro cuentan solo semanas cerradas con algún ticket.
+- **Tickets que afinan precios**: al apuntar un ticket se puede poner lo que costó cada producto de la lista; cada precio se guarda en `state.overrides[cadena][ingrediente] = { price, packQty, at }` y pasa a ser el primero en la resolución de precios ("Tu precio"). También se editan a mano en Gasto → Mis precios, y se pueden quitar para volver al automático.
+- **Despensa** (`state.pantry`): Compra → Mi despensa. Lo marcado no entra en la lista ni en el ticket estimado.
+
+## Copia de seguridad
+
+`src/domain/backup.js`. Fichero `menu-semanal-copia-AAAA-MM-DD.json`: `{ format: 'menu-semanal/backup', version: 1, createdAt, appVersion, state, photos: { idReceta: 'data:image/jpeg;base64,…' } }`. Al restaurar: formato y versión exactos, sin campos extra, el estado pasa por `loadState` (mismo saneado que lo guardado), y las fotos solo se aceptan para recetas propias con foto, como `data:image/jpeg|png|webp;base64` de hasta 6 MB y con bytes mágicos que coinciden con el tipo. Se muestra un resumen y hay que confirmar dos veces; luego se sustituyen todos los datos.
+
+## Personalización
+
+`state.settings = { theme, accent, fontSize, compact, tabOrder }`, aplicado como atributos `data-theme`, `data-accent`, `data-font` y `data-density` en `<html>` (todo en CSS, sin estilos en línea). El color principal tiene variantes clara y oscura; la primera pestaña del orden es la que se abre al entrar.
+
+## Cambios fijos de ingredientes
+
+`state.swaps = [{ from, to }]` (máx. 30, sin cadenas). `src/domain/swaps.js` los aplica al construir el recetario (base y propias) en `app.js`, así que generador, semana, precios, macros, lista y filtro de dieta ven la receta cambiada (`recipe.swapped` lo indica). Cantidad: se mantiene si las unidades son compatibles; si no, una cantidad típica por ración. La receta original no cambia: quitar la regla la devuelve. Se gestionan en Ajustes o desde "Cambiar" en una receta marcando "Siempre".

@@ -73,7 +73,7 @@ test('loadState descarta datos corruptos o desconocidos', () => {
   assert.equal(Object.hasOwn(s.plan.slots, 'xxx-cena'), false);
   assert.deepEqual(s.favorites, ['tortilla-patatas']);
   assert.deepEqual(Object.keys(s.overrides), ['mercadona']);
-  assert.deepEqual(s.overrides.mercadona.arroz, { price: 1.2, packQty: undefined, at: '2026-11-01' });
+  assert.deepEqual(s.overrides.mercadona.arroz, { price: 1.2, at: '2026-11-01' });
   assert.deepEqual(s.pantry, ['vinagre']);
   assert.equal(s.settings.theme, 'dark');
   assert.equal(s.seed, 1);

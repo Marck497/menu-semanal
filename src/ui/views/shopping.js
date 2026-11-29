@@ -6,7 +6,7 @@ import {
   buildShoppingList, shoppingText, shoppingFile, parseShoppingFile, aisleName, OTHER_AISLE, OTHER_AISLE_NAME, SHOPPING_LIMITS,
 } from '../../domain/shopping.js';
 import { AISLES, getChain } from '../../data/chains.js';
-import { getIngredient } from '../../data/ingredients.js';
+import { INGREDIENTS, getIngredient } from '../../data/ingredients.js';
 import { euros, quantity, dateEs } from '../format.js';
 import { shareText, downloadJson, readTextFile } from '../share.js';
 
@@ -82,7 +82,33 @@ function receivedSection(ctx) {
       }))))));
 }
 
+/** Despensa: lo que tienes siempre en casa (no se compra ni suma al ticket). */
+function renderPantry(ctx) {
+  const set = new Set(ctx.state.pantry);
+  const groups = new Map();
+  for (const ing of INGREDIENTS) {
+    if (!groups.has(ing.aisle)) groups.set(ing.aisle, []);
+    groups.get(ing.aisle).push(ing);
+  }
+  return h('section', { class: 'view' },
+    h('a', { href: '#/compra', class: 'back' }, '\u2190 Lista de la compra'),
+    h('header', { class: 'view-header' },
+      h('h1', null, 'Mi despensa'),
+      h('p', { class: 'lead' }, 'Marca lo que tienes siempre en casa. No entra en la lista ni suma al ticket estimado (sí cuenta en "lo que te comes").')),
+    h('div', { class: 'row' },
+      h('button', { type: 'button', class: 'btn btn-small', onClick: () => ctx.store.dispatch({ type: 'SET_PANTRY', ids: INGREDIENTS.filter((i) => i.pantry).map((i) => i.id) }) }, 'Volver a lo básico'),
+      h('button', { type: 'button', class: 'btn btn-small', disabled: !ctx.store.canUndo(), onClick: () => ctx.store.undo() }, 'Deshacer')),
+    [...groups].map(([aisle, list]) => h('section', { class: 'card stack-sm', 'aria-label': AISLES[aisle] },
+      h('h2', { class: 'aisle' }, AISLES[aisle]),
+      h('ul', { class: 'check-list' }, list.map((ing) => checkItem({
+        checked: set.has(ing.id),
+        onToggle: () => ctx.store.dispatch({ type: 'TOGGLE_PANTRY', id: ing.id }),
+        name: ing.name,
+      }))))));
+}
+
 export function renderShopping(ctx) {
+  if (ctx.route?.[0] === 'despensa') return renderPantry(ctx);
   const { state, derived } = ctx;
   const chain = getChain(state.profile.chainId);
   const list = buildShoppingList({
@@ -140,6 +166,7 @@ export function renderShopping(ctx) {
       h('button', { type: 'button', class: 'btn btn-primary', disabled: list.pendingCount === 0, onClick: share }, 'Compartir'),
       h('button', { type: 'button', class: 'btn', disabled: list.pendingCount === 0, onClick: download }, 'Descargar fichero'),
       h('button', { type: 'button', class: 'btn', onClick: () => fileInput.click() }, 'Importar lista'),
+      h('a', { class: 'btn', href: '#/compra/despensa' }, 'Mi despensa'),
       fileInput,
       Object.keys(state.shopping.checked).length > 0
         ? h('button', { type: 'button', class: 'btn', onClick: () => ctx.store.dispatch({ type: 'CLEAR_CHECKS' }) }, 'Desmarcar todo')
@@ -173,7 +200,7 @@ export function renderShopping(ctx) {
       ? h('details', { class: 'card' },
         h('summary', null, `En tu despensa, no se compra (${list.pantry.length})`),
         h('ul', { class: 'plain-list' }, list.pantry.map((p) => h('li', null, `${p.name}: ${p.detail}`))),
-        h('p', { class: 'muted small' }, 'Son básicos que se suponen en casa (aceite, sal, especias…). Podrás elegir los tuyos en la fase 4.'))
+        h('a', { class: 'btn btn-small', href: '#/compra/despensa' }, 'Cambiar mi despensa'))
       : null,
     receivedSection(ctx));
 

@@ -1,7 +1,7 @@
 // Generado por tools/build-sw-manifest.mjs. No editar a mano.
 self.PRECACHE = Object.freeze({
-  version: '47ac08975199',
-  codeHash: '6a9c04adb8f653e3',
+  version: '0ae937721b4b',
+  codeHash: '8e1a09c3de40a531',
   dataHash: '87895ac183166f5f',
   files: Object.freeze([
     "./",
@@ -14,6 +14,7 @@ self.PRECACHE = Object.freeze({
     "./src/data/prices.js",
     "./src/data/recipes.js",
     "./src/data/zones.js",
+    "./src/domain/backup.js",
     "./src/domain/generator.js",
     "./src/domain/nutrition.js",
     "./src/domain/plan.js",
@@ -22,6 +23,8 @@ self.PRECACHE = Object.freeze({
     "./src/domain/recipe-import.js",
     "./src/domain/rng.js",
     "./src/domain/shopping.js",
+    "./src/domain/spend.js",
+    "./src/domain/swaps.js",
     "./src/domain/user-recipes.js",
     "./src/domain/validate.js",
     "./src/store/db.js",
@@ -39,7 +42,7 @@ self.PRECACHE = Object.freeze({
     "./src/ui/views/recipes.js",
     "./src/ui/views/settings.js",
     "./src/ui/views/shopping.js",
-    "./src/ui/views/upcoming.js",
+    "./src/ui/views/spend.js",
     "./src/ui/views/week.js",
     "./src/version.js",
     "./styles/app.css",
