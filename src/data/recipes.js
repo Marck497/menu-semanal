@@ -161,14 +161,14 @@ const LIST = [
     'Calienta el caldo hasta que hierva.',
     'Añade los fideos y cuécelos el tiempo del paquete.',
     'Cuece el huevo 10 minutos, pícalo y añádelo a la sopa.',
-  ], { light: true }),
+  ]),
   rec('crema-calabacin', 'Crema de calabacín', 'verdura', 30, P, [
     ['calabacin', 250], ['patata', 80], ['cebolla', 40], ['queso-crema', 20], ['aceite-oliva', 10],
   ], [
     'Pocha la cebolla en el aceite.',
     'Añade el calabacín y la patata troceados, cubre con agua justa y sala.',
     'Cuece 20 minutos, añade el queso crema y tritura hasta que quede fino.',
-  ], { light: true }),
+  ]),
   rec('ensalada-garbanzos', 'Ensalada de garbanzos', 'legumbre', 10, [], [
     ['garbanzos-cocidos', 150], ['tomate', 100], ['pepino', 80], ['cebolla', 20],
     ['pimiento-verde', 30], ['aceite-oliva', 15], ['vinagre', 5],
@@ -176,7 +176,7 @@ const LIST = [
     'Lava y escurre los garbanzos.',
     'Pica el tomate, el pepino, la cebolla y el pimiento en dados.',
     'Mézclalo todo y aliña con aceite, vinagre y sal.',
-  ], { light: true }),
+  ]),
   rec('huevos-rotos', 'Huevos rotos con patatas y pimientos', 'huevo', 30, [['placa', 'freidora']], [
     ['huevo', 2], ['patata', 200], ['pimiento-verde', 50], ['aceite-oliva', 30],
   ], [
@@ -221,21 +221,21 @@ const LIST = [
   ], [
     'Salpimenta la pechuga y hazla a la plancha 4 o 5 minutos por cada lado.',
     'Prepara una ensalada con la lechuga y el tomate y alíñala.',
-  ], { light: true }),
+  ]),
   rec('revuelto-champinones', 'Revuelto de champiñones', 'huevo', 15, P, [
     ['huevo', 2], ['champinon', 150], ['ajo', 1], ['pan', 40], ['aceite-oliva', 10],
   ], [
     'Lamina los champiñones y el ajo y saltéalos en el aceite 6 minutos.',
     'Baja el fuego, añade los huevos batidos con sal y remueve hasta que cuajen jugosos.',
     'Sirve con el pan.',
-  ], { light: true }),
+  ]),
   rec('crema-calabaza', 'Crema de calabaza', 'verdura', 35, P, [
     ['calabaza', 250], ['patata', 80], ['cebolla', 40], ['zanahoria', 40], ['aceite-oliva', 10],
   ], [
     'Pocha la cebolla en el aceite.',
     'Añade la calabaza, la patata y la zanahoria troceadas, cubre con agua y sala.',
     'Cuece 25 minutos y tritura.',
-  ], { light: true }),
+  ]),
   rec('espaguetis-carbonara', 'Espaguetis carbonara', 'pasta', 20, P, [
     ['espaguetis', 100], ['bacon', 50], ['huevo', 1], ['queso-rallado', 20], ['nata', 50],
   ], [
@@ -284,13 +284,13 @@ const LIST = [
     'Añade el pan en rebanadas finas y tuéstalo un poco.',
     'Fuera del fuego añade el pimentón, vierte el caldo y cuece 10 minutos.',
     'Escalfa el huevo en la sopa 3 minutos antes de servir.',
-  ], { light: true }),
+  ]),
   rec('tortilla-francesa-ensalada', 'Tortilla francesa con ensalada', 'huevo', 10, P, [
     ['huevo', 2], ['lechuga', 80], ['tomate', 100], ['aceite-oliva', 10],
   ], [
     'Bate los huevos con sal y cuájalos en una sartén con unas gotas de aceite.',
     'Sirve con la lechuga y el tomate aliñados.',
-  ], { light: true }),
+  ]),
   rec('patatas-riojana', 'Patatas a la riojana', 'carne', 45, P, [
     ['patata', 250], ['chorizo', 50], ['cebolla', 40], ['pimiento-rojo', 30], ['ajo', 1],
     ['pimenton', 3], ['aceite-oliva', 10],
@@ -939,9 +939,36 @@ const LIST = [
   ], A),
 ];
 
-export const RECIPES = Object.freeze(LIST);
+// Momento del día de cada receta: 'comida' (platos contundentes: guisos de
+// cuchara, arroces, pasta con salsa, carne con patatas), 'cena' (cremas,
+// sopas, revueltos, plancha, ensaladas ligeras) o 'ambos' (el resto). Es el
+// valor de partida: el usuario lo puede cambiar en cualquier receta.
+export const LUNCH_IDS = Object.freeze([
+  'lentejas-verduras', 'lentejas-chorizo', 'garbanzos-espinacas', 'curry-garbanzos', 'arroz-pollo',
+  'macarrones-atun', 'espaguetis-bolonesa', 'pollo-horno-patatas', 'arroz-cubana', 'potaje-alubias',
+  'albondigas-salsa', 'espaguetis-carbonara', 'patatas-riojana', 'pollo-curry', 'arroz-verduras',
+  'lomo-pimientos', 'alubias-chorizo', 'garbanzos-chorizo', 'lentejas-arroz', 'garbanzos-calabaza',
+  'chili-carne-alubias', 'macarrones-chorizo', 'fideua-merluza', 'macarrones-calabacin-bacon',
+  'espaguetis-salmon', 'arroz-horno', 'arroz-caldoso-merluza', 'arroz-champinones', 'pollo-ajillo',
+  'pollo-guisado', 'pastel-patata-carne', 'pimientos-rellenos', 'patatas-merluza', 'pollo-gochujang',
+  'curry-rojo-pollo',
+]);
+export const DINNER_IDS = Object.freeze([
+  'salmon-verduras', 'sopa-fideos', 'crema-calabacin', 'pechuga-ensalada', 'revuelto-champinones',
+  'crema-calabaza', 'sopa-castellana', 'tortilla-francesa-ensalada', 'merluza-horno-verduras',
+  'tortilla-calabacin', 'huevos-rellenos', 'revuelto-espinacas', 'menestra-verduras', 'crema-zanahoria',
+  'quesadillas-verduras', 'tofu-brocoli-sesamo', 'sopa-fideos-arroz-pollo', 'gambas-edamame',
+  'salmon-soja-jengibre', 'okonomiyaki', 'huevos-tomate-chino',
+]);
+const LUNCH = new Set(LUNCH_IDS);
+const DINNER = new Set(DINNER_IDS);
 
-const BY_ID = new Map(LIST.map((r) => [r.id, r]));
+export const RECIPES = Object.freeze(LIST.map((r) => Object.freeze({
+  ...r,
+  moment: LUNCH.has(r.id) ? 'comida' : DINNER.has(r.id) ? 'cena' : 'ambos',
+})));
+
+const BY_ID = new Map(RECIPES.map((r) => [r.id, r]));
 
 export function getBaseRecipe(id) {
   return BY_ID.get(id) ?? null;

@@ -18,7 +18,7 @@ const SUBTABS = [
 ];
 
 // Filtros de la biblioteca: se recuerdan mientras la app está abierta.
-const filters = { q: '', types: [], maxTime: 0, onlyAsian: false, onlyFavorites: false, onlyFits: true, showDiscarded: false, sort: 'coste' };
+const filters = { q: '', types: [], maxTime: 0, onlyAsian: false, onlyFavorites: false, onlyFits: true, showDiscarded: false, moment: '', sort: 'coste' };
 
 export function subnav(current) {
   return h('nav', { class: 'subnav', 'aria-label': 'Recetas' }, SUBTABS.map(([id, label]) => h('a', {
@@ -124,6 +124,9 @@ function renderLibrary(ctx) {
         h('label', { class: 'inline-field' }, 'Tiempo',
           h('select', { onChange: (ev) => { filters.maxTime = Number(ev.target.value); refresh(); } },
             [[0, 'Cualquiera'], [20, 'Hasta 20 min'], [30, 'Hasta 30 min'], [45, 'Hasta 45 min']].map(([v, l]) => h('option', { value: String(v), selected: filters.maxTime === v }, l)))),
+        h('label', { class: 'inline-field' }, 'Para',
+          h('select', { onChange: (ev) => { filters.moment = ev.target.value; refresh(); } },
+            [['', 'Comida y cena'], ['comida', 'Comida'], ['cena', 'Cena']].map(([v, l]) => h('option', { value: v, selected: filters.moment === v }, l)))),
         h('label', { class: 'inline-field' }, 'Orden',
           h('select', { onChange: (ev) => { filters.sort = ev.target.value; refresh(); } },
             Object.entries(SORTS).map(([v, l]) => h('option', { value: v, selected: filters.sort === v }, l)))))),

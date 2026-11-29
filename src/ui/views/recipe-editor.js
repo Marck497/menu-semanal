@@ -12,11 +12,13 @@ import { AISLES } from '../../data/chains.js';
 import { processPhoto } from '../photo.js';
 import { notFound } from './recipes.js';
 
+import { MOMENTS, isMoment, momentOf } from '../../domain/moments.js';
 const CATALOG = Object.freeze({ getIngredient, applianceIds: Object.keys(APPLIANCES), typeIds: Object.keys(RECIPE_TYPES) });
 const UNIT_LABEL = { g: 'g', ml: 'ml', ud: 'ud' };
 
 // Borrador en edición: { id, name, type, time, servings, needs, ingredients:
-// [{ line, ingId, qty, guess }], steps: string[], origin, replaces?, ignored? }
+// [{ line, ingId, qty, guess }], steps: string[], origin, moment, replaces?,
+// ignored? }
 let draft = null;
 // Foto: undefined = no tocar; Blob = nueva; null = quitar.
 let photoChange;
@@ -36,7 +38,7 @@ function setPreview(blob) {
 export function startNewRecipe() {
   draft = {
     id: newRecipeId(), name: '', type: 'verdura', time: 30, servings: 2, needs: [['placa']],
-    ingredients: [{ line: '', ingId: null, qty: null, guess: false }], steps: [], origin: 'mine',
+    ingredients: [{ line: '', ingId: null, qty: null, guess: false }], steps: [], origin: 'mine', moment: 'ambos',
   };
   photoChange = undefined;
   setPreview(null);
@@ -48,13 +50,14 @@ export function startNewRecipe() {
  * ingrediente) o con una receta existente.
  * @param {object|null} d
  * @param {object} [recipe]      receta a editar (o a copiar con copy: true)
- * @param {{copy?: boolean}} [o]
+ * @param {{copy?: boolean, moment?: string}} [o]  moment: momento efectivo (con
+ *   la elección del usuario), si la receta pasada no lo lleva aplicado
  */
-export function editDraft(d, recipe = null, { copy = false } = {}) {
+export function editDraft(d, recipe = null, { copy = false, moment = null } = {}) {
   photoChange = undefined;
   setPreview(null);
   if (d) {
-    draft = { id: newRecipeId(), needs: [['placa']], ...d };
+    draft = { id: newRecipeId(), needs: [['placa']], moment: 'ambos', ...d };
     location.hash = '#/recetas/nueva';
     return;
   }
@@ -68,6 +71,7 @@ export function editDraft(d, recipe = null, { copy = false } = {}) {
     ingredients: recipe.ingredients.map((i) => ({ line: '', ingId: i.id, qty: i.qty, guess: false })),
     steps: [...recipe.steps],
     origin: copy ? 'mine' : recipe.origin,
+    moment: isMoment(moment) ? moment : momentOf(recipe),
     photo: copy ? false : recipe.photo,
     replaces: copy ? recipe.id : undefined,
   };
@@ -182,6 +186,7 @@ export function renderEditor(ctx, editId) {
   const errors = h('div', { class: 'errors', role: 'alert' });
   const name = h('input', { type: 'text', value: d.name, maxlength: String(RECIPE_LIMITS.name), 'aria-label': 'Nombre', required: true });
   const type = h('select', { 'aria-label': 'Tipo de plato' }, Object.entries(RECIPE_TYPES).map(([id, l]) => h('option', { value: id, selected: id === d.type }, l)));
+  const moment = h('select', { 'aria-label': 'Mejor para' }, Object.entries(MOMENTS).map(([id, l]) => h('option', { value: id, selected: id === d.moment }, l)));
   const time = h('input', { type: 'number', class: 'input-small', min: '1', max: String(RECIPE_LIMITS.maxTime), value: String(d.time), 'aria-label': 'Minutos' });
   const servings = h('input', { type: 'number', class: 'input-small', min: '1', max: String(RECIPE_LIMITS.maxServings), value: String(d.servings), 'aria-label': 'Raciones' });
   const ingList = h('ul', { class: 'ing-edit-list' }, d.ingredients.map(ingredientRow));
@@ -193,6 +198,7 @@ export function renderEditor(ctx, editId) {
       ...d,
       name: name.value,
       type: type.value,
+      moment: moment.value,
       time: Number(time.value),
       servings: Number(servings.value),
       ingredients: rows.map((r) => ({ id: r.querySelector('select').value, qty: Number(String(r.querySelector('input').value).replace(',', '.')) })),
@@ -208,6 +214,7 @@ export function renderEditor(ctx, editId) {
     Object.assign(d, {
       name: name.value,
       type: type.value,
+      moment: moment.value,
       time: Number(time.value),
       servings: Number(servings.value),
       steps: steps.value.split('\n'),
@@ -245,10 +252,11 @@ export function renderEditor(ctx, editId) {
       mount(errors, h('ul', null, h('li', null, 'No se ha podido guardar la foto. La receta se guarda sin ella.')));
     }
     const replaces = d.replaces;
+    const chosenMoment = input.moment;
     draft = null;
     photoChange = undefined;
     setPreview(null);
-    ctx.store.dispatch({ type: 'SAVE_RECIPE', recipe: v.recipe });
+    ctx.store.dispatch({ type: 'SAVE_RECIPE', recipe: v.recipe, moment: chosenMoment });
     let msg = 'Receta guardada.';
     if (replaces && Object.values(ctx.store.getState().plan.slots).some((s) => s?.recipeId === replaces)) {
       ctx.store.dispatch({ type: 'REPLACE_IN_PLAN', from: replaces, to: v.recipe.id });
@@ -277,6 +285,7 @@ export function renderEditor(ctx, editId) {
       h('label', { class: 'field' }, h('span', { class: 'field-label' }, 'Nombre'), name),
       h('div', { class: 'row' },
         h('label', { class: 'inline-field' }, 'Tipo', type),
+        h('label', { class: 'inline-field' }, 'Mejor para', moment),
         h('label', { class: 'inline-field' }, 'Minutos', time),
         h('label', { class: 'inline-field' }, 'Raciones', servings)),
       h('fieldset', { class: 'field' },
