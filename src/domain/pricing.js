@@ -59,10 +59,11 @@ export function packAgeDays(pack, today) {
  * @param {object} o.overrides  { [chainId]: { [ingId]: { price, packQty, at } } }
  * @param {string} o.today      fecha ISO
  * @param {readonly object[]} [o.offers]  ofertas (ver offers.js)
+ * @param {Map<string, number>|null} [o.stock]  lo que hay en la nevera (ver fridge.js)
  * @param {(id: string) => any} o.getIngredient
  */
-export function createPriceContext({ chain, zoneId, chains, zoneIds, pack, overrides, today, getIngredient, offers = [] }) {
-  return { chain, zoneId, chains, zoneIds, pack, overrides: overrides ?? {}, today, getIngredient, offers, cache: new Map() };
+export function createPriceContext({ chain, zoneId, chains, zoneIds, pack, overrides, today, getIngredient, offers = [], stock = null }) {
+  return { chain, zoneId, chains, zoneIds, pack, overrides: overrides ?? {}, today, getIngredient, offers, stock, cache: new Map() };
 }
 
 function freshness(observedAt, today) {
@@ -186,8 +187,12 @@ export function priceNeeds(needs, ctx, pantry) {
   for (const [ingId, need] of needs) {
     if (!(need > 0)) continue;
     const p = resolvePrice(ingId, ctx);
-    const inPantry = pantry.has(ingId);
-    const needed = Math.ceil(need / p.packQty - 1e-9);
+    // Lo de la nevera se descuenta; si cubre todo, no se compra (como la despensa).
+    const inStock = ctx.stock?.get(ingId) ?? 0;
+    const toBuy = Math.max(0, need - inStock);
+    const inFridge = inStock > 0 && toBuy <= 1e-9;
+    const inPantry = pantry.has(ingId) || inFridge;
+    const needed = Math.ceil(toBuy / p.packQty - 1e-9);
     const offer = inPantry ? null : activeOffer(ctx.offers, ctx.chain.id, ingId, ctx.today);
     // Con oferta se compra para aprovecharla (3x2 y 2 necesarios → 3).
     const buy = buyWithOffer(needed, p.price, offer);
@@ -198,7 +203,7 @@ export function priceNeeds(needs, ctx, pantry) {
     eaten += eatenCost;
     if (countsAsReal(p)) realTicket += ticketCost;
     lines.push({
-      ingId, need, packs, inPantry, ticketCost, eatenCost, ...p,
+      ingId, need, packs, inPantry, inFridge, fromFridge: Math.min(need, inStock), ticketCost, eatenCost, ...p,
       offer, saving: inPantry ? 0 : round2(buy.saving), extraPacks: inPantry ? 0 : buy.extra,
     });
   }

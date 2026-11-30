@@ -84,3 +84,7 @@ Cada receta tiene `moment`: `comida` (platos contundentes), `cena` (ligeros) o `
 ### Comparar supermercados
 
 `src/domain/compare.js` calcula la misma lista de la semana en las 5 cadenas de tu zona, con `priceNeeds`, tus precios y las ofertas de cada una. También calcula la compra repartida, que pone cada ingrediente en la cadena más barata de las que suelen tenerlo. `derive()` lo expone como `compare()`, que se ejecuta solo cuando la vista lo pide. En Compra hay un desplegable con el ticket de cada cadena, la diferencia con la tuya, el porcentaje de precios reales y un botón para cambiar de cadena, que se puede deshacer.
+
+### Nevera y caducidades
+
+`state.fridge = [{ id, ingId, qty?, until? }]`, con un máximo de 100 cosas. Las acciones son `ADD_FRIDGE` y `REMOVE_FRIDGE`, y se pueden deshacer. `src/domain/fridge.js` calcula el stock (lo caducado no cuenta; sin cantidad se entiende que hay de sobra) y los pesos para el generador: 1 si lo tienes y 3 si caduca en 3 días o menos. `priceNeeds` descuenta el stock (`ctx.stock`), y si cubre todo, la línea se trata como despensa (`inFridge`). El generador suma peso a las recetas que usan esos ingredientes y puntúa cada ingrediente de la nevera que se gasta. La página Compra → Mi nevera sugiere recetas que lo aprovechan.

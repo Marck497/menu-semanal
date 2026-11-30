@@ -7,7 +7,8 @@ import {
 } from '../../domain/shopping.js';
 import { AISLES, getChain } from '../../data/chains.js';
 import { INGREDIENTS, getIngredient } from '../../data/ingredients.js';
-import { euros, quantity, dateEs } from '../format.js';
+import { euros, quantity, dateEs, parseDecimal } from '../format.js';
+import { daysLeft, SOON_DAYS, fridgeWeights, recipesUsingFridge } from '../../domain/fridge.js';
 import { shareText, downloadJson, readTextFile } from '../share.js';
 
 // Texto que se muestra si no se puede compartir ni copiar (se queda hasta
@@ -82,6 +83,66 @@ function receivedSection(ctx) {
       }))))));
 }
 
+function expiryText(item, today) {
+  const d = daysLeft(item, today);
+  if (d === null) return { text: 'Sin fecha', cls: 'muted' };
+  if (d < 0) return { text: `Caducado hace ${-d} ${d === -1 ? 'día' : 'días'}`, cls: 'price-up' };
+  if (d === 0) return { text: 'Caduca hoy', cls: 'price-up' };
+  if (d <= SOON_DAYS) return { text: `Caduca en ${d} ${d === 1 ? 'día' : 'días'}`, cls: 'offer-note' };
+  return { text: `Hasta el ${dateEs(item.until)}`, cls: 'muted' };
+}
+
+/** Nevera: lo que tienes y quieres gastar, con caducidad opcional. */
+function renderFridge(ctx) {
+  const sorted = INGREDIENTS.slice().sort((a, b) => a.name.localeCompare(b.name, 'es'));
+  const unitOf = h('span', { class: 'muted' }, sorted[0].unit);
+  const ing = h('select', { 'aria-label': 'Ingrediente', onChange: () => { unitOf.textContent = getIngredient(ing.value)?.unit ?? ''; } },
+    sorted.map((i) => h('option', { value: i.id }, i.name)));
+  const qty = h('input', { type: 'text', inputmode: 'decimal', class: 'input-small', placeholder: '—', 'aria-label': 'Cantidad (opcional)' });
+  const until = h('input', { type: 'date', 'aria-label': 'Caduca el' });
+  const err = h('p', { class: 'hint hint-warn', role: 'alert' });
+  const add = () => {
+    const before = ctx.store.getState().fridge;
+    const q = qty.value.trim() === '' ? undefined : parseDecimal(qty.value);
+    ctx.store.dispatch({ type: 'ADD_FRIDGE', item: { id: crypto.randomUUID(), ingId: ing.value, qty: q, until: until.value || undefined } });
+    if (ctx.store.getState().fridge === before) { err.textContent = 'Revisa la cantidad y la fecha (máximo 100 cosas).'; return; }
+    ctx.actions.toast(`${getIngredient(ing.value).name} en tu nevera.`, true);
+  };
+  const items = ctx.state.fridge.slice().sort((a, b) => (a.until ?? '9999').localeCompare(b.until ?? '9999'));
+  const weights = fridgeWeights(ctx.state.fridge, ctx.today);
+  const ideas = recipesUsingFridge(ctx.recipes.filter((r) => !ctx.state.discarded.includes(r.id)), weights);
+  return h('section', { class: 'view' },
+    h('a', { href: '#/compra', class: 'back' }, '\u2190 Lista de la compra'),
+    h('header', { class: 'view-header' },
+      h('h1', null, 'Mi nevera'),
+      h('p', { class: 'lead' }, 'Apunta lo que ya tienes y quieres gastar. Se descuenta de la compra y, al generar la semana, se priorizan las recetas que lo usan, sobre todo lo que caduca antes.')),
+    h('section', { class: 'card stack-sm', 'aria-label': 'Añadir a la nevera' },
+      h('label', { class: 'field' }, h('span', { class: 'field-label' }, 'Ingrediente'), ing),
+      h('div', { class: 'row' },
+        h('label', { class: 'inline-field' }, 'Cantidad', qty, unitOf),
+        h('label', { class: 'inline-field' }, 'Caduca', until)),
+      err,
+      h('button', { type: 'button', class: 'btn btn-primary btn-small', onClick: add }, 'Añadir')),
+    items.length === 0
+      ? h('p', { class: 'muted' }, 'Tu nevera está vacía.')
+      : h('section', { class: 'card stack-sm', 'aria-label': 'En tu nevera' },
+        h('ul', { class: 'lines' }, items.map((it) => {
+          const g = getIngredient(it.ingId);
+          const e = expiryText(it, ctx.today);
+          return h('li', { class: 'line' },
+            h('div', { class: 'line-main' },
+              h('span', null, g.name),
+              h('span', { class: ['small', e.cls] }, [it.qty ? quantity(it.qty, g.unit) : 'Cantidad sin indicar', e.text].join(' · '))),
+            h('button', { type: 'button', class: 'chip', 'aria-label': `Quitar ${g.name} de la nevera`, onClick: () => ctx.store.dispatch({ type: 'REMOVE_FRIDGE', id: it.id }) }, 'Quitar'));
+        }))),
+    ideas.length > 0
+      ? h('section', { class: 'card stack-sm', 'aria-label': 'Ideas con lo que tienes' },
+        h('h2', { class: 'card-title' }, 'Recetas que lo aprovechan'),
+        h('ul', { class: 'plain-list' }, ideas.map((r) => h('li', null, h('a', { href: `#/receta/${r.id}` }, r.name)))),
+        h('p', { class: 'muted small' }, 'Para rehacer la semana con lo de la nevera, ve a Semana y pulsa "Regenerar" (lo que tengas fijado se queda).'))
+      : null);
+}
+
 /** Despensa: lo que tienes siempre en casa (no se compra ni suma al ticket). */
 function renderPantry(ctx) {
   const set = new Set(ctx.state.pantry);
@@ -148,6 +209,7 @@ function compareCard(ctx, cmp) {
 
 export function renderShopping(ctx) {
   if (ctx.route?.[0] === 'despensa') return renderPantry(ctx);
+  if (ctx.route?.[0] === 'nevera') return renderFridge(ctx);
   const { state, derived } = ctx;
   const chain = getChain(state.profile.chainId);
   const list = buildShoppingList({
@@ -207,6 +269,7 @@ export function renderShopping(ctx) {
       h('button', { type: 'button', class: 'btn', disabled: list.pendingCount === 0, onClick: download }, 'Descargar fichero'),
       h('button', { type: 'button', class: 'btn', onClick: () => fileInput.click() }, 'Importar lista'),
       h('a', { class: 'btn', href: '#/compra/despensa' }, 'Mi despensa'),
+      h('a', { class: 'btn', href: '#/compra/nevera' }, ctx.state.fridge.length > 0 ? `Mi nevera (${ctx.state.fridge.length})` : 'Mi nevera'),
       fileInput,
       Object.keys(state.shopping.checked).length > 0
         ? h('button', { type: 'button', class: 'btn', onClick: () => ctx.store.dispatch({ type: 'CLEAR_CHECKS' }) }, 'Desmarcar todo')
@@ -239,7 +302,7 @@ export function renderShopping(ctx) {
     addCustomRow(ctx),
     list.pantry.length > 0
       ? h('details', { class: 'card' },
-        h('summary', null, `En tu despensa, no se compra (${list.pantry.length})`),
+        h('summary', null, `En tu despensa o tu nevera, no se compra (${list.pantry.length})`),
         h('ul', { class: 'plain-list' }, list.pantry.map((p) => h('li', null, `${p.name}: ${p.detail}`))),
         h('a', { class: 'btn btn-small', href: '#/compra/despensa' }, 'Cambiar mi despensa'))
       : null,

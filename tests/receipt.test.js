@@ -109,12 +109,12 @@ test('OCR: arregla O/l/S en números y ignora guiones sueltos', () => {
 });
 
 test('entrada hostil: límites, controles y HTML como texto', () => {
-  const evil = `<img src=x onerror=alert(1)> 1,00\n\u0000‮TOMATE\u0007 2,00\n${'A'.repeat(5000)} 3,00`;
+  const evil = `<img src=x onerror=alert(1)> 1,00\n\u0000\u202eTOMATE\u0007 2,00\n${'A'.repeat(5000)} 3,00`;
   const r = parseReceipt(evil, { today });
   for (const it of r.items) {
     assert.ok(it.name.length <= RECEIPT_LIMITS.name);
     assert.ok(it.text.length <= RECEIPT_LIMITS.lineChars);
-    assert.ok(!/[\u0000-\u001f‮]/.test(it.name + it.text));
+    assert.ok(!/[\u0000-\u001f\u202e]/.test(it.name + it.text));
     assert.ok(!/[<>=]/.test(it.name));
   }
   const many = Array.from({ length: 5000 }, (_, i) => `PRODUCTO ${i} 1,00`).join('\n');

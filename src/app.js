@@ -14,6 +14,7 @@ import { verifyEnvelope, parsePricePack } from './domain/validate.js';
 import { createPriceContext, priceNeeds, weeklyBudget, todayIso, packAgeDays, resolvePrice } from './domain/pricing.js';
 import { historyKey, unitPrice, recordPrices } from './domain/price-history.js';
 import { compareChains } from './domain/compare.js';
+import { fridgeStock, fridgeWeights } from './domain/fridge.js';
 import { planNeeds, changeMealMode } from './domain/plan.js';
 import { generatePlan } from './domain/generator.js';
 import { renderOnboarding } from './ui/views/onboarding.js';
@@ -156,6 +157,7 @@ async function main() {
       today,
       getIngredient,
       offers: state.offers,
+      stock: fridgeStock(state.fridge, today),
     });
   }
 
@@ -171,6 +173,7 @@ async function main() {
       getIngredient,
       seed: state.seed,
       fillOnly,
+      fridge: fridgeWeights(state.fridge, today),
     });
     lastGeneration = result;
     return result;
