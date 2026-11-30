@@ -32,12 +32,14 @@ export const DEFAULT_ATTEMPTS = 400;
  * @param {(id: string) => any} o.getIngredient
  * @param {number} o.seed
  * @param {number} [o.attempts]
+ * @param {Map<string, number>} [o.fridge]  ingredientes de la nevera y su peso
+ *                                  (3 si caducan pronto): se prioriza usarlos
  * @param {boolean} [o.fillOnly]   conserva TODAS las recetas del plan actual y
  *                                  solo rellena los huecos vacíos
  */
 export function generatePlan({
   recipes, profile, currentPlan = null, favorites = [], discarded = [],
-  priceCtx, pantry, getIngredient, seed, attempts = DEFAULT_ATTEMPTS, fillOnly = false,
+  priceCtx, pantry, getIngredient, seed, attempts = DEFAULT_ATTEMPTS, fillOnly = false, fridge = new Map(),
 }) {
   const rand = createRng(seed);
   const keys = slotKeys(profile.meals);
@@ -78,6 +80,11 @@ export function generatePlan({
     const prefCount = used.filter((r) => prefSet.has(r.type)).length;
     const over = Math.max(0, priced.ticket - budget);
     let score = types.size * 2 + favCount * 2 + prefCount;
+    // Gastar lo de la nevera (más si caduca pronto), una vez por ingrediente.
+    if (fridge.size > 0) {
+      const usedIngs = new Set(used.flatMap((r) => r.ingredients.map((i) => i.id)));
+      for (const [id, w] of fridge) if (usedIngs.has(id)) score += 3 * w;
+    }
     if (over > 0) score -= 1000 + over * 100;
     if (profile.saveFirst) score -= priced.ticket * 1.5;
     return { score, ticket: priced.ticket, eaten: priced.eaten, over };
@@ -92,6 +99,7 @@ export function generatePlan({
     let w = 1;
     if (favSet.has(r.id)) w += 3;
     if (prefSet.has(r.type)) w += 1;
+    for (const i of r.ingredients) w += fridge.get(i.id) ?? 0;
     return w;
   };
 

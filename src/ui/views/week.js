@@ -216,8 +216,8 @@ function breakdown(ctx) {
         h('div', { class: 'line-main' },
           h('span', null, ing.name),
           h('span', { class: 'muted' }, line.inPantry
-            ? `${quantity(line.need, ing.unit)} · en tu despensa`
-            : `${quantity(line.need, ing.unit)} · ${line.packs} × ${quantity(line.packQty, ing.unit)}`),
+            ? `${quantity(line.need, ing.unit)} · ${line.inFridge ? 'en tu nevera' : 'en tu despensa'}`
+            : `${quantity(line.need, ing.unit)}${line.fromFridge > 0 ? ` (${quantity(line.fromFridge, ing.unit)} de tu nevera)` : ''} · ${line.packs} × ${quantity(line.packQty, ing.unit)}`),
           line.offer ? h('span', { class: 'offer-note' }, offerLineText(line, euros)) : null),
         h('div', { class: 'line-side' },
           h('span', null, line.inPantry ? '—' : euros(line.ticketCost)),

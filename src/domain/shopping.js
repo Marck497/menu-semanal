@@ -80,7 +80,7 @@ export function buildShoppingList({ lines, aisleOrder, aisles, getIngredient, sh
     const ing = getIngredient(line.ingId);
     if (!ing) continue;
     if (line.inPantry) {
-      pantry.push({ key: `ing:${line.ingId}`, name: ing.name, detail: formatQty(line.need, ing.unit) });
+      pantry.push({ key: `ing:${line.ingId}`, name: ing.name, detail: `${formatQty(line.need, ing.unit)}${line.inFridge ? ' (en la nevera)' : ''}` });
       continue;
     }
     const key = `ing:${line.ingId}`;

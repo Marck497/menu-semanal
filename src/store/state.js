@@ -17,6 +17,7 @@ import { sanitizeMoments, isMoment, MAX_MOMENTS } from '../domain/moments.js';
 import { recordPrices, sanitizePriceHistory } from '../domain/price-history.js';
 import { ZONE_IDS } from '../data/zones.js';
 import { validateOffer, sanitizeOffers, MAX_OFFERS } from '../domain/offers.js';
+import { validateFridgeItem, sanitizeFridge, FRIDGE_LIMITS } from '../domain/fridge.js';
 import { todayIso } from '../domain/pricing.js';
 import { RECIPES, APPLIANCES, RECIPE_TYPES } from '../data/recipes.js';
 import {
@@ -84,6 +85,7 @@ export function initialState(defaultPantry = []) {
     moments: {},
     priceHistory: {},
     offers: [],
+    fridge: [],
   };
 }
 
@@ -94,6 +96,7 @@ const UNDOABLE = new Set([
   'ADD_COLLECTION', 'RENAME_COLLECTION', 'DELETE_COLLECTION', 'TOGGLE_IN_COLLECTION',
   'ADD_SWAP', 'REMOVE_SWAP', 'ADD_SPEND', 'DELETE_SPEND', 'SET_OVERRIDES', 'CLEAR_OVERRIDE', 'TOGGLE_PANTRY', 'SET_PANTRY',
   'SET_MOMENT', 'ADD_OFFER', 'DELETE_OFFER',
+  'ADD_FRIDGE', 'REMOVE_FRIDGE',
 ]);
 
 function withMoment(moments, id, moment) {
@@ -255,6 +258,17 @@ export function reduce(state, action) {
       const rest = state.offers.filter((o) => !(o.chainId === v.offer.chainId && o.ingId === v.offer.ingId) && o.id !== v.offer.id);
       if (rest.length >= MAX_OFFERS) return state;
       return { ...state, offers: [...rest, v.offer] };
+    }
+    case 'ADD_FRIDGE': {
+      const v = validateFridgeItem(action.item, { getIngredient });
+      if (!v.ok) return state;
+      const exists = state.fridge.some((x) => x.id === v.item.id);
+      if (!exists && state.fridge.length >= FRIDGE_LIMITS.items) return state;
+      return { ...state, fridge: exists ? state.fridge.map((x) => (x.id === v.item.id ? v.item : x)) : [...state.fridge, v.item] };
+    }
+    case 'REMOVE_FRIDGE': {
+      const fridge = state.fridge.filter((x) => x.id !== action.id);
+      return fridge.length === state.fridge.length ? state : { ...state, fridge };
     }
     case 'DELETE_OFFER': {
       const offers = state.offers.filter((o) => o.id !== action.id);
@@ -431,6 +445,7 @@ export function loadState(raw, { normalizeProfile, defaultPantry, ingredientIds,
     spend: sanitizeSpend(raw.spend, { chainIds: CHAIN_IDS, today: todayIso() }),
     swaps: sanitizeSwaps(raw.swaps, ingSet),
     moments: sanitizeMoments(raw.moments, recSet),
+    fridge: sanitizeFridge(raw.fridge, { getIngredient: (id) => (ingSet.has(id) ? getIngredient(id) : null) }),
     offers: sanitizeOffers(raw.offers, { chainIds: CHAIN_IDS, ingredientIds: ingSet, today: todayIso() }),
     priceHistory: sanitizePriceHistory(raw.priceHistory, { chainIds: CHAIN_IDS, zoneIds: ZONE_IDS, ingredientIds, today: todayIso() }),
   };
