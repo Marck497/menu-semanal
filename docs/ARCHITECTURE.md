@@ -92,3 +92,7 @@ Cada receta tiene `moment`: `comida` (platos contundentes), `cena` (ligeros) o `
 ### Objetivos diarios
 
 `state.goals = { protein: g|null, kcal: kcal|null }` guarda los objetivos por persona y día, contando las comidas que planifica la app y las sobras. La acción es `SET_GOALS`, que se puede deshacer, y los objetivos se editan en Ajustes. En el generador, `src/domain/goals.js` resta 1 punto por cada gramo de proteína que falta y 1 por cada 20 kcal de más. Además, al elegir receta pesan más las que aportan proteína y menos las que se pasan de kcal por comida. El presupuesto sigue mandando: si nada cabe con los objetivos, se elige lo más barato. En Semana, cada día muestra sus kcal y su proteína, en verde o en rojo con ⚠ según cumpla los objetivos.
+
+### Batch cooking
+
+Está en `#/semana/batch` y la calcula `src/domain/batch.js` a partir del plan. Separa lo que se cocina en una sesión de lo que es mejor hacer en el momento: huevos, ensaladas, plancha, platos de 15 minutos o menos, y lo del jueves en adelante que no congela bien. Ordena primero el horno, luego la olla lenta y después los fuegos, de más a menos tiempo. Marca qué congelar, que son legumbres, carnes y verduras guisadas que se comen a partir del jueves. También suma la verdura común que hay que preparar e indica el tiempo en serie y en paralelo (horno y fuegos a la vez).
