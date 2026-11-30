@@ -1,5 +1,6 @@
 // Vista de la semana: presupuesto, ticket, menú y desglose de precios.
 
+import { dayTotals, dayStatus, hasGoals } from '../../domain/goals.js';
 import { offerLineText } from '../../domain/offers.js';
 import { h } from '../dom.js';
 import {
@@ -249,8 +250,20 @@ function mealModeSwitch(ctx) {
     }, text)));
 }
 
+/** kcal y proteína del día por persona, marcado si no cumple los objetivos. */
+function dayNutrition(t, goals) {
+  if (!t || t.meals === 0) return null;
+  const s = dayStatus(t, goals);
+  const why = [s.lowProtein ? `menos de ${goals.protein} g de proteína` : '', s.highKcal ? `más de ${goals.kcal} kcal` : ''].filter(Boolean).join(' y ');
+  return h('span', {
+    class: ['day-nutri', 'small', hasGoals(goals) && (s.ok ? 'is-ok' : 'is-off')],
+    title: why ? `Por persona: ${why}` : 'Por persona',
+  }, `${Math.round(t.kcal)} kcal · ${Math.round(t.protein)} g prot.${why ? ' \u26a0' : ''}`);
+}
+
 export function renderWeek(ctx) {
   const { plan, profile } = ctx.state;
+  const totals = dayTotals(plan, (id) => { const r = ctx.getRecipe(id); return r ? recipeNutrition(r, getIngredient) : null; });
   const meals = mealsFor(plan.meals);
   const gen = ctx.derived.lastGeneration;
   if (moving !== null && !isRecipeSlot(plan.slots[moving])) moving = null;
@@ -276,7 +289,7 @@ export function renderWeek(ctx) {
         h('button', { type: 'button', class: 'chip', onClick: () => { moving = null; ctx.rerender(); } }, 'Cancelar'))
       : null,
     h('div', { class: 'days' }, DAYS.map((d) => h('section', { class: 'day card', 'aria-label': d.name },
-      h('h2', { class: 'day-name' }, d.name),
+      h('div', { class: 'day-head' }, h('h2', { class: 'day-name' }, d.name), dayNutrition(totals.get(d.id), ctx.state.goals)),
       meals.map((m) => slotCard(ctx, `${d.id}-${m}`, m))))),
     breakdown(ctx),
     h('p', { class: 'muted small' }, `Menú para ${profile.people} ${profile.people === 1 ? 'persona' : 'personas'}. Lo que eliges o cambias a mano queda fijado; "Regenerar" solo cambia lo que no está fijado.`));

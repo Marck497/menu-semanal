@@ -229,7 +229,7 @@ input[type="text"], input[type="number"], select {
 .day { display: flex; flex-direction: column; gap: 10px; }
 .day-name { margin: 0; font-size: 1rem; }
 .slot { border-top: 1px solid var(--borde); padding-top: 10px; display: flex; flex-direction: column; gap: 4px; }
-.day-name + .slot { border-top: 0; padding-top: 0; }
+.day-head + .slot, .day-name + .slot { border-top: 0; padding-top: 0; }
 .slot-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .slot-meal { font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--verde); }
 .slot-title { font-size: 1.05rem; }
@@ -575,3 +575,7 @@ input[type="date"] { font: inherit; min-height: 44px; padding: 0 8px; border-rad
 .ocr-progress { width: 100%; height: 10px; accent-color: var(--verde); }
 .ocr-text { white-space: pre-wrap; word-break: break-word; font-size: 0.85rem; max-height: 50vh; overflow: auto; margin: 8px 0 0; }
 .compare .is-current .line-main > span:first-child { font-weight: 600; }
+.day-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.day-nutri { color: var(--texto-suave); font-variant-numeric: tabular-nums; }
+.day-nutri.is-ok { color: var(--baja); }
+.day-nutri.is-off { color: var(--tomate); font-weight: 600; }

@@ -174,6 +174,7 @@ async function main() {
       seed: state.seed,
       fillOnly,
       fridge: fridgeWeights(state.fridge, today),
+      goals: state.goals,
     });
     lastGeneration = result;
     return result;
