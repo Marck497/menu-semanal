@@ -107,6 +107,45 @@ function renderPantry(ctx) {
       }))))));
 }
 
+/** Cuánto costaría esta misma lista en cada supermercado. */
+function compareCard(ctx, cmp) {
+  const currentId = ctx.state.profile.chainId;
+  const best = cmp.rows[0];
+  const current = cmp.rows.find((r) => r.chainId === currentId);
+  const summary = best.chainId === currentId
+    ? `Comparar supermercados: ${best.name} ya es el más barato`
+    : `Comparar supermercados: en ${best.name} ahorrarías ${euros(-best.diff)}`;
+  return h('details', { class: 'card compare' },
+    h('summary', null, summary),
+    h('p', { class: 'muted small' }, 'La misma lista, con los precios de cada cadena en tu zona (los tuyos, los reales y, si no hay, estimados) y sus ofertas.'),
+    best.chainId !== currentId && best.realShare < 0.3
+      ? h('p', { class: 'hint hint-warn' }, `Ojo: de ${best.name} hay pocos precios reales y la mayoría son estimados. Compruébalo antes de cambiar.`)
+      : null,
+    h('ul', { class: 'lines' }, cmp.rows.map((r) => h('li', { class: ['line', r.chainId === currentId && 'is-current'] },
+      h('div', { class: 'line-main' },
+        h('span', null, r.chainId === currentId ? `${r.name} (el tuyo)` : r.name),
+        h('span', { class: 'muted small' }, [
+          `${Math.round(r.realShare * 100)} % con precios reales`,
+          r.offers > 0 ? `${r.offers} en oferta` : '',
+          r.scarce > 0 ? `${r.scarce} que no suele tener` : '',
+        ].filter(Boolean).join(' · '))),
+      h('div', { class: 'line-side' },
+        h('span', null, euros(r.ticket)),
+        r.chainId === currentId ? null : h('span', { class: ['price-change', r.diff > 0 ? 'price-up' : 'price-down'] }, `${r.diff > 0 ? '+' : '\u2212'}${euros(Math.abs(r.diff))}`)),
+      r.chainId === currentId ? null : h('button', {
+        type: 'button',
+        class: 'chip',
+        'aria-label': `Usar ${r.name} como mi supermercado`,
+        onClick: () => {
+          ctx.store.dispatch({ type: 'SET_PROFILE', profile: { ...ctx.state.profile, chainId: r.chainId } });
+          ctx.actions.toast(`Ahora compras en ${r.name}.`, true);
+        },
+      }, 'Usar')))),
+    cmp.split.chains > 1 && cmp.split.saving > 0.5
+      ? h('p', { class: 'small' }, `Si compraras cada cosa donde es más barata (${cmp.split.chains} supermercados), serían ${euros(cmp.split.total)}: ${euros(cmp.split.saving)} menos que en ${current?.name ?? 'el tuyo'}.`)
+      : null);
+}
+
 export function renderShopping(ctx) {
   if (ctx.route?.[0] === 'despensa') return renderPantry(ctx);
   const { state, derived } = ctx;
@@ -173,6 +212,7 @@ export function renderShopping(ctx) {
         ? h('button', { type: 'button', class: 'btn', onClick: () => ctx.store.dispatch({ type: 'CLEAR_CHECKS' }) }, 'Desmarcar todo')
         : null),
     h('p', { class: 'muted small' }, 'Se comparte lo que aún no has marcado. El texto va por pasillos; el fichero lo importa otra persona con esta app.'),
+    list.count > 0 && derived.compare ? compareCard(ctx, derived.compare()) : null,
     manualText
       ? h('div', { class: 'card stack-sm' },
         h('p', null, 'Este navegador no deja compartir ni copiar automáticamente. Copia el texto a mano:'),

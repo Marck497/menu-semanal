@@ -80,3 +80,7 @@ Cada receta tiene `moment`: `comida` (platos contundentes), `cena` (ligeros) o `
 ### Ofertas
 
 `state.offers = [{ id, chainId, ingId, kind, from, until, n?, m?, pct?, price? }]`. `kind` puede ser `nxm` (llevas n y pagas m, por ejemplo 3x2), `segunda` (2ª unidad con pct % de descuento; con 100 es un 2x1) o `precio` (precio rebajado del paquete). Hay una oferta por cadena e ingrediente, como mucho 200, y las caducadas se quitan al cargar. Las acciones son `ADD_OFFER` y `DELETE_OFFER`, y se pueden deshacer. `src/domain/offers.js` valida y calcula. `priceNeeds` compra para aprovechar la oferta: si el paquete de más sale gratis, lo añade (3x2 con 2 necesarios da 3). El coste por ración usa el precio medio con la oferta, así que el generador y el orden por coste la tienen en cuenta. El historial de precios guarda el precio sin oferta. El hilo del escáner de tickets propone ofertas con esta misma forma.
+
+### Comparar supermercados
+
+`src/domain/compare.js` calcula la misma lista de la semana en las 5 cadenas de tu zona, con `priceNeeds`, tus precios y las ofertas de cada una. También calcula la compra repartida, que pone cada ingrediente en la cadena más barata de las que suelen tenerlo. `derive()` lo expone como `compare()`, que se ejecuta solo cuando la vista lo pide. En Compra hay un desplegable con el ticket de cada cadena, la diferencia con la tuya, el porcentaje de precios reales y un botón para cambiar de cadena, que se puede deshacer.
