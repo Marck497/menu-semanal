@@ -13,6 +13,7 @@ import { normalizeProfile } from './domain/profile.js';
 import { verifyEnvelope, parsePricePack } from './domain/validate.js';
 import { createPriceContext, priceNeeds, weeklyBudget, todayIso, packAgeDays, resolvePrice } from './domain/pricing.js';
 import { historyKey, unitPrice, recordPrices } from './domain/price-history.js';
+import { compareChains } from './domain/compare.js';
 import { planNeeds, changeMealMode } from './domain/plan.js';
 import { generatePlan } from './domain/generator.js';
 import { renderOnboarding } from './ui/views/onboarding.js';
@@ -254,6 +255,15 @@ async function main() {
       weekly: weeklyBudget(state.profile),
       packStatus,
       lastGeneration,
+      // Se calcula solo si la vista lo pide (son 5 tickets).
+      compare: () => compareChains({
+        needs,
+        chains: CHAINS,
+        makeCtx: (chainId) => priceContextFor({ ...state, profile: { ...state.profile, chainId } }),
+        pantry: new Set(state.pantry),
+        getIngredient,
+        currentId: state.profile.chainId,
+      }),
     };
   }
 
