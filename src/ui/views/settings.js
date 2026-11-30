@@ -1,5 +1,6 @@
 // Ajustes: tema, perfil, información de precios, privacidad y borrado.
 
+import { validateGoals, hasGoals, GOAL_LIMITS } from '../../domain/goals.js';
 import { h, mount } from '../dom.js';
 import { THEMES, ACCENTS, FONT_SIZES } from '../../store/state.js';
 import { readTextFile } from '../share.js';
@@ -171,6 +172,31 @@ function backupSection(ctx) {
     result);
 }
 
+/** Objetivos diarios por persona: proteína mínima y kcal máximas. */
+function goalsCard(ctx) {
+  const g = ctx.state.goals;
+  const onlyDinner = ctx.state.profile?.meals === 'cena';
+  const protein = h('input', { type: 'number', class: 'input-small', min: String(GOAL_LIMITS.protein[0]), max: String(GOAL_LIMITS.protein[1]), value: g.protein ?? '', placeholder: '—', 'aria-label': 'Proteína mínima al día en gramos' });
+  const kcal = h('input', { type: 'number', class: 'input-small', min: String(GOAL_LIMITS.kcal[0]), max: String(GOAL_LIMITS.kcal[1]), step: '50', value: g.kcal ?? '', placeholder: '—', 'aria-label': 'Kcal máximas al día' });
+  const err = h('p', { class: 'hint hint-warn', role: 'alert' });
+  const save = () => {
+    const v = validateGoals({ protein: protein.value, kcal: kcal.value });
+    if (!v.ok) { err.textContent = v.error; return; }
+    ctx.store.dispatch({ type: 'SET_GOALS', goals: v.goals });
+    ctx.actions.toast(hasGoals(v.goals) ? 'Objetivos guardados. Se aplican al regenerar la semana.' : 'Objetivos quitados.', true);
+  };
+  return h('section', { class: 'card stack-sm' },
+    h('h2', null, 'Objetivos diarios'),
+    h('p', { class: 'muted small' }, `Por persona, contando ${onlyDinner ? 'solo la cena, que es lo que planificas' : 'la comida y la cena'}. El generador intenta cumplirlos sin salirse del presupuesto, y en Semana verás cada día. Déjalo en blanco para no usarlos.`),
+    h('div', { class: 'row' },
+      h('label', { class: 'inline-field' }, 'Proteína mínima', protein, 'g'),
+      h('label', { class: 'inline-field' }, 'Máximo', kcal, 'kcal')),
+    err,
+    h('div', { class: 'row' },
+      h('button', { type: 'button', class: 'btn btn-small btn-primary', onClick: save }, 'Guardar'),
+      hasGoals(g) ? h('button', { type: 'button', class: 'btn btn-small', onClick: () => { ctx.store.dispatch({ type: 'SET_GOALS', goals: { protein: null, kcal: null } }); ctx.actions.toast('Objetivos quitados.', true); } }, 'Quitar') : null));
+}
+
 export function renderSettings(ctx) {
   return h('section', { class: 'view' },
     h('header', { class: 'view-header' }, h('h1', null, 'Ajustes')),
@@ -180,6 +206,7 @@ export function renderSettings(ctx) {
       h('h2', null, 'Perfil'),
       h('p', null, 'Presupuesto, supermercado, zona, comensales, dieta y electrodomésticos.'),
       h('a', { class: 'btn', href: '#/perfil' }, 'Editar perfil')),
+    goalsCard(ctx),
 
     h('section', { class: 'card stack-sm' },
       h('h2', null, 'Precios'),

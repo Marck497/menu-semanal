@@ -88,3 +88,7 @@ Cada receta tiene `moment`: `comida` (platos contundentes), `cena` (ligeros) o `
 ### Nevera y caducidades
 
 `state.fridge = [{ id, ingId, qty?, until? }]`, con un máximo de 100 cosas. Las acciones son `ADD_FRIDGE` y `REMOVE_FRIDGE`, y se pueden deshacer. `src/domain/fridge.js` calcula el stock (lo caducado no cuenta; sin cantidad se entiende que hay de sobra) y los pesos para el generador: 1 si lo tienes y 3 si caduca en 3 días o menos. `priceNeeds` descuenta el stock (`ctx.stock`), y si cubre todo, la línea se trata como despensa (`inFridge`). El generador suma peso a las recetas que usan esos ingredientes y puntúa cada ingrediente de la nevera que se gasta. La página Compra → Mi nevera sugiere recetas que lo aprovechan.
+
+### Objetivos diarios
+
+`state.goals = { protein: g|null, kcal: kcal|null }` guarda los objetivos por persona y día, contando las comidas que planifica la app y las sobras. La acción es `SET_GOALS`, que se puede deshacer, y los objetivos se editan en Ajustes. En el generador, `src/domain/goals.js` resta 1 punto por cada gramo de proteína que falta y 1 por cada 20 kcal de más. Además, al elegir receta pesan más las que aportan proteína y menos las que se pasan de kcal por comida. El presupuesto sigue mandando: si nada cabe con los objetivos, se elige lo más barato. En Semana, cada día muestra sus kcal y su proteína, en verde o en rojo con ⚠ según cumpla los objetivos.
