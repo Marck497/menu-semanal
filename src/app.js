@@ -19,6 +19,7 @@ import { planNeeds, changeMealMode } from './domain/plan.js';
 import { generatePlan } from './domain/generator.js';
 import { renderOnboarding } from './ui/views/onboarding.js';
 import { renderWeek } from './ui/views/week.js';
+import { renderBatch } from './ui/views/batch.js';
 import { renderSettings } from './ui/views/settings.js';
 import { renderSpend } from './ui/views/spend.js';
 import { renderShopping } from './ui/views/shopping.js';
@@ -291,6 +292,7 @@ async function main() {
     if (route === 'perfil') view = renderOnboarding(ctx);
     else if (route === 'ajustes') view = renderSettings({ ...ctx, derived: { packStatus } });
     else if (route === 'gasto') view = renderSpend({ ...ctx, derived: derive(state), route: parts });
+    else if (route === 'semana' && parts[0] === 'batch') view = renderBatch(ctx);
     else if (route === 'semana') view = renderWeek({ ...ctx, derived: derive(state) });
     else if (route === 'compra') view = renderShopping({ ...ctx, derived: derive(state), route: parts });
     else if (route === 'recetas' || route === 'receta') view = renderRecipes({ ...ctx, derived: derive(state), route: [route, ...parts] });
