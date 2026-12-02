@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { startPickSession, currentKey, pickQueue, acceptPick, rejectPick, skipSlot, backPick, pickBudget } from '../src/domain/pick.js';
+import { startPickSession, currentKey, pickQueue, acceptPick, rejectPick, skipSlot, backPick, pickBudget, urgentUses } from '../src/domain/pick.js';
 import { fitsMeal } from '../src/domain/moments.js';
 import { generatePlan } from '../src/domain/generator.js';
 import { isRecipeSlot } from '../src/domain/plan.js';
@@ -54,4 +54,26 @@ test('al terminar, el generador conserva lo elegido y rellena el resto', () => {
   const ids = Object.values(out.plan.slots).filter(isRecipeSlot).map((v) => v.recipeId);
   for (const id of chosen) assert.ok(ids.includes(id));
   assert.equal(ids.length, 14);
+});
+
+test('menú desde la nevera: lo que caduca pronto sale primero y se marca', async () => {
+  const { fridgeUrgent, expiryWhen } = await import('../src/domain/fridge.js');
+  const ingId = RECIPES.find((r) => fitsMeal(r, 'comida') && r.id !== 'gazpacho').ingredients[0].id;
+  // 2026-12-02 es miércoles; caduca el viernes (2 días).
+  const urgent = fridgeUrgent([{ id: 'a', ingId, until: '2026-12-04' }, { id: 'b', ingId: 'x', until: '2026-12-30' }, { id: 'c', ingId: 'y', until: '2026-11-01' }], '2026-12-02');
+  assert.deepEqual([...urgent.keys()], [ingId], 'solo lo que caduca en una semana y no ha caducado');
+  assert.equal(expiryWhen('2026-12-04', 2), 'el viernes');
+  assert.equal(expiryWhen('2026-12-03', 1), 'mañana');
+  let s = startPickSession(null, 'comida-cena', 5);
+  const q = pickQueue(s, { ...O, urgent });
+  assert.ok(q[0].ingredients.some((i) => i.id === ingId), 'primero un plato que lo usa');
+  assert.deepEqual(urgentUses(s, q[0], urgent, getBaseRecipe).map((u) => u.days), [2]);
+  // Una vez gastado, deja de empujar.
+  s = acceptPick(s, q[0].id);
+  const other = RECIPES.find((r) => r.id !== q[0].id && r.ingredients.some((i) => i.id === ingId));
+  if (other) assert.equal(urgentUses(s, other, urgent, getBaseRecipe).length, 0);
+  // En un hueco posterior a la fecha de caducidad ya no cuenta.
+  const late = { ...startPickSession(null, 'comida-cena', 5), index: 10 };
+  assert.equal(currentKey(late), 'sab-comida');
+  assert.equal(urgentUses(late, q[0], urgent, getBaseRecipe).length, 0);
 });

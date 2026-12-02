@@ -100,3 +100,5 @@ Está en `#/semana/batch` y la calcula `src/domain/batch.js` a partir del plan. 
 ## Elegir la semana deslizando
 
 `#/semana/elegir` recorre los huecos libres del plan (los bloqueados se respetan) uno a uno. La lógica pura está en `src/domain/pick.js` (sesión, cola de candidatos por hueco, aceptar/descartar/saltar/atrás y `pickBudget`, que calcula lo gastado y lo que añadiría cada plato contando paquetes enteros). El gesto de deslizar es común con Descubrir (`src/ui/swipe.js`). Al terminar, `applyPicks` bloquea lo elegido y el generador rellena el resto respetando presupuesto y objetivos; los platos rechazados se evitan en ese relleno.
+
+Menú desde la nevera: `fridgeUrgent` (en `src/domain/fridge.js`) da lo que caduca en 6 días o menos. En la cola de cada hueco, las recetas que lo gastan suben mucho mientras el hueco caiga antes de la fecha (la semana se cuenta desde el día en que eliges) y hasta que un plato ya elegido lo use. La tarjeta lo dice: "Usa tu leche, que caduca el jueves".

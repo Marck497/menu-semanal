@@ -1,11 +1,11 @@
 // Elegir la semana deslizando, día a día, viendo el presupuesto.
 
 import { h } from '../dom.js';
-import { startPickSession, currentKey, pickQueue, acceptPick, rejectPick, skipSlot, backPick, pickBudget } from '../../domain/pick.js';
+import { startPickSession, currentKey, pickQueue, acceptPick, rejectPick, skipSlot, backPick, pickBudget, urgentUses } from '../../domain/pick.js';
 import { DAYS, MEAL_NAMES, parseSlotKey, isRecipeSlot } from '../../domain/plan.js';
 import { recipeNutrition } from '../../domain/nutrition.js';
 import { weeklyBudget } from '../../domain/pricing.js';
-import { fridgeWeights } from '../../domain/fridge.js';
+import { fridgeWeights, fridgeUrgent, expiryWhen } from '../../domain/fridge.js';
 import { RECIPE_TYPES } from '../../data/recipes.js';
 import { getIngredient } from '../../data/ingredients.js';
 import { euros } from '../format.js';
@@ -70,9 +70,10 @@ export function renderPick(ctx) {
       footer);
   }
 
+  const urgent = fridgeUrgent(state.fridge, ctx.today);
   const queue = pickQueue(s, {
     recipes: ctx.recipes, profile: state.profile, getIngredient, getRecipe: ctx.getRecipe,
-    discarded: new Set(state.discarded), favorites: new Set(state.favorites), fridge: fridgeWeights(state.fridge, ctx.today),
+    discarded: new Set(state.discarded), favorites: new Set(state.favorites), fridge: fridgeWeights(state.fridge, ctx.today), urgent,
   });
   const recipe = queue[0] ?? null;
   const b = pickBudget(s, { ...common, recipe });
@@ -89,6 +90,8 @@ export function renderPick(ctx) {
   }
 
   const n = recipeNutrition(recipe, getIngredient);
+  const uses = urgentUses(s, recipe, urgent, ctx.getRecipe).slice(0, 2)
+    .map((u) => `tu ${getIngredient(u.ingId).name.toLowerCase()}, que caduca ${expiryWhen(u.until, u.days)}`);
   const tooMuch = b.add !== null && b.add > b.left;
   const card = h('article', { class: 'swipe-card', tabindex: '0', 'aria-label': `${recipe.name} para ${slotTitle(key)}. Flecha derecha: elegir. Flecha izquierda: otra.` },
     thumb(ctx, recipe, 'swipe-photo pick-photo'),
@@ -96,6 +99,7 @@ export function renderPick(ctx) {
       h('h2', null, recipe.name),
       h('p', { class: ['pick-add', tooMuch && 'text-over'] }, b.add !== null ? `+${euros(b.add)} a tu compra${tooMuch ? ' · te pasarías del presupuesto' : ''}` : ''),
       h('p', { class: 'muted' }, `${RECIPE_TYPES[recipe.type]} · ${recipe.time} min · ${n.kcal} kcal · ${n.protein} g proteína`),
+      uses.length ? h('p', { class: 'pick-fridge' }, `Usa ${uses.join(' y ')}`) : null,
       state.favorites.includes(recipe.id) ? h('p', { class: 'small' }, '★ Favorita') : null,
       h('p', { class: 'muted small' }, recipe.ingredients.map((i) => getIngredient(i.id).name).join(', '))),
     h('span', { class: 'swipe-stamp stamp-like', 'aria-hidden': 'true' }, 'ESTE'),
