@@ -79,6 +79,27 @@ export function fridgeWeights(fridge, today) {
   return w;
 }
 
+/** Lo que caduca dentro de una semana: ingrediente → { days, until } (lo más próximo). */
+export const URGENT_DAYS = 6;
+export function fridgeUrgent(fridge, today) {
+  const m = new Map();
+  for (const it of fridge) {
+    const d = daysLeft(it, today);
+    if (d === null || d < 0 || d > URGENT_DAYS) continue;
+    if (!m.has(it.ingId) || d < m.get(it.ingId).days) m.set(it.ingId, { days: d, until: it.until });
+  }
+  return m;
+}
+
+/** "hoy", "mañana" o "el jueves" para una fecha ISO a `days` días de hoy. */
+export function expiryWhen(iso, days) {
+  if (days <= 0) return 'hoy';
+  if (days === 1) return 'mañana';
+  const names = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+  const [y, mo, d] = iso.split('-').map(Number);
+  return `el ${names[new Date(Date.UTC(y, mo - 1, d)).getUTCDay()]}`;
+}
+
 /** Recetas ordenadas por cuánto aprovechan la nevera (para sugerir). */
 export function recipesUsingFridge(recipes, weights, limit = 6) {
   if (weights.size === 0) return [];

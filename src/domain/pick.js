@@ -6,9 +6,14 @@
 // anterior. "No" la quita de la sesión; "Sí" la pone en el hueco (fijada) y
 // pasa al siguiente. Lo que se deja sin elegir lo rellena el generador al
 // terminar, con el presupuesto y los objetivos.
+//
+// Menú desde la nevera: lo que caduca pronto (`urgent`, ingrediente →
+// { days, until }) pesa mucho en los primeros huecos, mientras siga a tiempo
+// (se cuenta que la semana empieza el día que eliges) y hasta que un plato
+// elegido lo gaste.
 
 import { createRng } from './rng.js';
-import { emptyPlan, slotKeys, parseSlotKey, isRecipeSlot, planNeeds } from './plan.js';
+import { DAYS, emptyPlan, slotKeys, parseSlotKey, isRecipeSlot, planNeeds } from './plan.js';
 import { recipeAllowed } from './profile.js';
 import { fitsMeal } from './moments.js';
 import { priceNeeds, round2 } from './pricing.js';
@@ -40,11 +45,41 @@ function prevTypeFor(s, key, getRecipe) {
   return null;
 }
 
+/** Índice de día (0 = lunes) del hueco. */
+function dayIndex(key) {
+  return DAYS.findIndex((d) => d.id === parseSlotKey(key).day);
+}
+
+/** Ingredientes ya gastados por los platos elegidos en esta sesión. */
+function usedIngredients(s, getRecipe) {
+  const used = new Set();
+  for (const v of Object.values(s.plan.slots)) {
+    if (isRecipeSlot(v)) for (const i of getRecipe(v.recipeId)?.ingredients ?? []) used.add(i.id);
+  }
+  return used;
+}
+
+/**
+ * Ingredientes de la nevera que `recipe` aprovecha en el hueco actual antes de
+ * que caduquen, del más urgente al menos.
+ * @returns {{ingId: string, days: number, until: string}[]}
+ */
+export function urgentUses(s, recipe, urgent, getRecipe) {
+  const key = currentKey(s);
+  if (!key || !urgent || urgent.size === 0) return [];
+  const day = dayIndex(key);
+  const used = usedIngredients(s, getRecipe);
+  return recipe.ingredients
+    .filter((i) => urgent.has(i.id) && !used.has(i.id) && urgent.get(i.id).days >= day)
+    .map((i) => ({ ingId: i.id, ...urgent.get(i.id) }))
+    .sort((a, b) => a.days - b.days);
+}
+
 /**
  * Cola de recetas para el hueco actual.
  * @returns {object[]}
  */
-export function pickQueue(s, { recipes, profile, getIngredient, getRecipe, discarded, favorites, fridge = new Map() }) {
+export function pickQueue(s, { recipes, profile, getIngredient, getRecipe, discarded, favorites, fridge = new Map(), urgent = new Map() }) {
   const key = currentKey(s);
   if (!key) return [];
   const { meal } = parseSlotKey(key);
@@ -61,6 +96,7 @@ export function pickQueue(s, { recipes, profile, getIngredient, getRecipe, disca
       r,
       score: (favorites.has(r.id) ? 3 : 0)
         + r.ingredients.reduce((sum, i) => sum + (fridge.get(i.id) ?? 0), 0)
+        + urgentUses(s, r, urgent, getRecipe).reduce((sum, u) => sum + 10 - u.days, 0)
         + (r.type !== prevType ? 1 : 0)
         + rand() * 2,
     }))
