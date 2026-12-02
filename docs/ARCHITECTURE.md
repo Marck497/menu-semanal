@@ -96,3 +96,7 @@ Cada receta tiene `moment`: `comida` (platos contundentes), `cena` (ligeros) o `
 ### Batch cooking
 
 Está en `#/semana/batch` y la calcula `src/domain/batch.js` a partir del plan. Separa lo que se cocina en una sesión de lo que es mejor hacer en el momento: huevos, ensaladas, plancha, platos de 15 minutos o menos, y lo del jueves en adelante que no congela bien. Ordena primero el horno, luego la olla lenta y después los fuegos, de más a menos tiempo. Marca qué congelar, que son legumbres, carnes y verduras guisadas que se comen a partir del jueves. También suma la verdura común que hay que preparar e indica el tiempo en serie y en paralelo (horno y fuegos a la vez).
+
+## Elegir la semana deslizando
+
+`#/semana/elegir` recorre los huecos libres del plan (los bloqueados se respetan) uno a uno. La lógica pura está en `src/domain/pick.js` (sesión, cola de candidatos por hueco, aceptar/descartar/saltar/atrás y `pickBudget`, que calcula lo gastado y lo que añadiría cada plato contando paquetes enteros). El gesto de deslizar es común con Descubrir (`src/ui/swipe.js`). Al terminar, `applyPicks` bloquea lo elegido y el generador rellena el resto respetando presupuesto y objetivos; los platos rechazados se evitan en ese relleno.

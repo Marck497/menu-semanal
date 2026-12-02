@@ -276,6 +276,7 @@ export function renderWeek(ctx) {
       h('div', { class: 'row' },
         hasEmpty ? h('button', { type: 'button', class: 'btn', onClick: () => ctx.actions.fillEmpty() }, 'Rellenar huecos') : null,
         h('button', { type: 'button', class: 'btn btn-primary', title: 'Cambia todo lo que no esté fijado', onClick: () => { moving = null; ctx.actions.regenerate(); } }, 'Regenerar'),
+        h('a', { class: 'btn', href: '#/semana/elegir' }, 'Elegir deslizando'),
         h('a', { class: 'btn', href: '#/semana/batch' }, 'Batch cooking'))),
     mealModeSwitch(ctx),
     packBanner(ctx),
