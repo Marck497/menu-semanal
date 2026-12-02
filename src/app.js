@@ -20,6 +20,7 @@ import { generatePlan } from './domain/generator.js';
 import { renderOnboarding } from './ui/views/onboarding.js';
 import { renderWeek } from './ui/views/week.js';
 import { renderBatch } from './ui/views/batch.js';
+import { renderPick } from './ui/views/pick.js';
 import { renderSettings } from './ui/views/settings.js';
 import { renderSpend } from './ui/views/spend.js';
 import { renderShopping } from './ui/views/shopping.js';
@@ -162,13 +163,13 @@ async function main() {
     });
   }
 
-  function generate(state, { currentPlan = state.plan, profile = state.profile, fillOnly = false } = {}) {
+  function generate(state, { currentPlan = state.plan, profile = state.profile, fillOnly = false, alsoDiscard = [] } = {}) {
     const result = generatePlan({
       recipes: recipeCatalog(state).list,
       profile,
       currentPlan,
       favorites: state.favorites,
-      discarded: state.discarded,
+      discarded: alsoDiscard.length > 0 ? [...state.discarded, ...alsoDiscard] : state.discarded,
       priceCtx: priceContextFor(state),
       pantry: new Set(state.pantry),
       getIngredient,
@@ -192,6 +193,14 @@ async function main() {
       const before = store.getState().plan;
       store.dispatch({ type: 'EDIT_PLAN', edit });
       if (store.getState().plan !== before && message) showToast(message, () => store.undo());
+    },
+    /** Termina "Elegir deslizando": fija lo elegido y la app rellena el resto. */
+    applyPicks(plan, rejected) {
+      const state = store.getState();
+      const filled = generate(state, { currentPlan: plan, fillOnly: true, alsoDiscard: [...rejected] }).plan;
+      store.dispatch({ type: 'SET_PLAN', plan: filled });
+      location.hash = '#/semana';
+      showToast('Semana lista con lo que has elegido.', () => store.undo());
     },
     fillEmpty() {
       const state = store.getState();
@@ -293,6 +302,7 @@ async function main() {
     else if (route === 'ajustes') view = renderSettings({ ...ctx, derived: { packStatus } });
     else if (route === 'gasto') view = renderSpend({ ...ctx, derived: derive(state), route: parts });
     else if (route === 'semana' && parts[0] === 'batch') view = renderBatch(ctx);
+    else if (route === 'semana' && parts[0] === 'elegir') view = renderPick({ ...ctx, derived: derive(state) });
     else if (route === 'semana') view = renderWeek({ ...ctx, derived: derive(state) });
     else if (route === 'compra') view = renderShopping({ ...ctx, derived: derive(state), route: parts });
     else if (route === 'recetas' || route === 'receta') view = renderRecipes({ ...ctx, derived: derive(state), route: [route, ...parts] });

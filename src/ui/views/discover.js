@@ -10,15 +10,10 @@ import { RECIPE_TYPES } from '../../data/recipes.js';
 import { getIngredient } from '../../data/ingredients.js';
 import { euros } from '../format.js';
 import { subnav, thumb } from './recipes.js';
+import { makeSwipeable, clearSwipeKeys } from '../swipe.js';
 
-const THRESHOLD = 90;
 // "Saltar" solo dura mientras la app está abierta.
 const skipped = new Set();
-let keyHandler = null;
-
-function reducedMotion() {
-  return globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
-}
 
 export function renderDiscover(ctx) {
   const { state } = ctx;
@@ -31,8 +26,7 @@ export function renderDiscover(ctx) {
   });
   const recipe = queue[0] ?? null;
 
-  if (keyHandler) document.removeEventListener('keydown', keyHandler);
-  keyHandler = null;
+  clearSwipeKeys();
 
   const header = [
     h('header', { class: 'view-header' }, h('h1', null, 'Descubrir')),
@@ -51,8 +45,6 @@ export function renderDiscover(ctx) {
 
   const n = recipeNutrition(recipe, getIngredient);
   const cost = costPerServing(recipe, ctx.derived.priceCtx);
-  let busy = false;
-
   const card = h('article', { class: 'swipe-card', tabindex: '0', 'aria-label': `${recipe.name}. Flecha derecha: me gusta. Flecha izquierda: no me interesa.` },
     thumb(ctx, recipe, 'swipe-photo'),
     h('div', { class: 'swipe-body' },
@@ -63,59 +55,17 @@ export function renderDiscover(ctx) {
     h('span', { class: 'swipe-stamp stamp-like', 'aria-hidden': 'true' }, 'ME GUSTA'),
     h('span', { class: 'swipe-stamp stamp-nope', 'aria-hidden': 'true' }, 'NO'));
 
-  function decide(like) {
-    if (busy) return;
-    busy = true;
-    const done = () => {
+  const decide = makeSwipeable(card, {
+    routePrefix: '#/recetas/descubrir',
+    onDecide: (like) => {
       ctx.store.dispatch({ type: 'SWIPE', id: recipe.id, like });
       ctx.actions.toast(like ? `"${recipe.name}" en favoritas.` : `"${recipe.name}" descartada.`, true);
-    };
-    if (reducedMotion()) { done(); return; }
-    card.classList.add(like ? 'fly-right' : 'fly-left');
-    setTimeout(done, 220);
-  }
+    },
+  });
   function skip() {
     skipped.add(recipe.id);
     ctx.rerender();
   }
-
-  // Arrastre con el dedo o el ratón (Pointer Events).
-  let startX = null;
-  let dx = 0;
-  card.addEventListener('pointerdown', (ev) => {
-    if (busy || ev.button > 0) return;
-    startX = ev.clientX;
-    dx = 0;
-    card.setPointerCapture(ev.pointerId);
-    card.classList.add('is-dragging');
-  });
-  card.addEventListener('pointermove', (ev) => {
-    if (startX === null) return;
-    dx = ev.clientX - startX;
-    card.style.setProperty('--dx', `${dx}px`);
-    card.classList.toggle('show-like', dx > THRESHOLD / 2);
-    card.classList.toggle('show-nope', dx < -THRESHOLD / 2);
-  });
-  const end = () => {
-    if (startX === null) return;
-    startX = null;
-    card.classList.remove('is-dragging', 'show-like', 'show-nope');
-    if (Math.abs(dx) > THRESHOLD) decide(dx > 0);
-    else card.style.setProperty('--dx', '0px');
-  };
-  card.addEventListener('pointerup', end);
-  card.addEventListener('pointercancel', end);
-
-  keyHandler = (ev) => {
-    if (!location.hash.startsWith('#/recetas/descubrir')) {
-      document.removeEventListener('keydown', keyHandler);
-      return;
-    }
-    if (ev.target instanceof HTMLInputElement || ev.target instanceof HTMLTextAreaElement) return;
-    if (ev.key === 'ArrowRight') decide(true);
-    if (ev.key === 'ArrowLeft') decide(false);
-  };
-  document.addEventListener('keydown', keyHandler);
 
   return h('section', { class: 'view' }, ...header,
     h('p', { class: 'muted small' }, `Quedan ${queue.length}. Desliza a la derecha si te apetece (favorita) o a la izquierda si no (el generador no la propondrá).`),

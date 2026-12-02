@@ -579,3 +579,7 @@ input[type="date"] { font: inherit; min-height: 44px; padding: 0 8px; border-rad
 .day-nutri { color: var(--texto-suave); font-variant-numeric: tabular-nums; }
 .day-nutri.is-ok { color: var(--baja); }
 .day-nutri.is-off { color: var(--tomate); font-weight: 600; }
+.pick-step { margin: 0; font-size: 1.05rem; }
+.pick-add { font-weight: 700; }
+.pick-budget { padding-bottom: 8px; }
+.swipe-photo.pick-photo { height: 120px; font-size: 2.2rem; }
