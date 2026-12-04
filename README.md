@@ -17,9 +17,13 @@ Las 5 fases están hechas. La auditoría de seguridad está en [docs/AUDIT.md](d
 
 Cadenas: Mercadona, Lidl, Dia, Carrefour y Eroski. Zonas: Madrid, Cáceres y Badajoz.
 
+## App Android
+
+También hay un APK para instalar directamente en Android (sin Play Store), generado por CI en cada versión: **Releases → `android-v…`**. Es la misma app empaquetada con Capacitor; la única diferencia es que descarga sola el pack de precios firmado. Detalles, permisos y firma en [docs/ANDROID.md](docs/ANDROID.md).
+
 ## Probar en local
 
-Hace falta Node 22 o superior. No hay nada que instalar.
+Hace falta Node 22 o superior. Para la web no hay nada que instalar (`npm ci` solo hace falta para construir el APK).
 
 ```sh
 npm run serve      # http://127.0.0.1:8080/
@@ -42,7 +46,9 @@ src/
   ui/             h() seguro, formato, vistas
 tests/            node --test
 vendor/tesseract/ motor de OCR (WASM) y modelo de español, versión fijada; solo se descarga si se usa
-tools/            control de seguridad, manifiesto del service worker, servidor local
+  native/         integración con la app Android (plugins nativos y descarga del pack firmado)
+android/          proyecto nativo de Capacitor (el APK)
+tools/            control de seguridad, manifiesto del service worker, servidor local, build de la web
 docs/             arquitectura, seguridad y precios
 ```
 

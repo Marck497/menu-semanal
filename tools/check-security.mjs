@@ -4,7 +4,9 @@
 //    (innerHTML, outerHTML, insertAdjacentHTML, document.write, eval,
 //    new Function, setTimeout con texto);
 //  - aparece una API de red (fetch, XMLHttpRequest, WebSocket, EventSource,
-//    sendBeacon) fuera del service worker;
+//    sendBeacon) fuera del service worker, del worker de OCR y del módulo de
+//    la app Android (src/native/android.js, que solo baja el pack firmado y la
+//    versión de GitHub Pages; en la PWA la CSP connect-src 'none' lo bloquea);
 //  - hay URLs externas no permitidas en el código;
 //  - index.html pierde la CSP o contiene scripts, estilos o eventos en línea.
 //
@@ -33,7 +35,8 @@ const JS_RULES = [
   { re: /\bsendBeacon\b/, msg: 'sendBeacon' },
   // El worker de OCR descarga sus ficheros de vendor/tesseract/ (mismo origen,
   // con huella SHA-256) y después se queda sin red: ver src/ocr/ocr-worker.js.
-  { re: /\bfetch\s*\(/, msg: 'fetch', allowIn: ['sw.js', 'src/ocr/ocr-worker.js'] },
+  // La app Android baja el pack de precios firmado de GitHub Pages.
+  { re: /\bfetch\b(?!\w)/, msg: 'fetch', allowIn: ['sw.js', 'src/ocr/ocr-worker.js', 'src/native/android.js'] },
   { re: /\bimportScripts\s*\(/, msg: 'importScripts', allowIn: ['sw.js', 'src/ocr/ocr-worker.js'] },
   { re: /\blocalStorage\b|\bsessionStorage\b/, msg: 'localStorage/sessionStorage (usa IndexedDB)' },
   { re: /\bhttp:\/\//, msg: 'URL http:// (sin cifrar)' },
@@ -50,6 +53,9 @@ const JS_RULES = [
 // usuario abre a mano; la app nunca se conecta a ellas).
 const ALLOWED_URLS = new Set([
   'https://github.com/Marck497/menu-semanal',
+  'https://github.com/Marck497/menu-semanal/releases/latest',
+  // Solo en la app Android (src/native/android.js): pack firmado y versión.
+  'https://marck497.github.io/menu-semanal/',
 ]);
 
 const REQUIRED_CSP = [

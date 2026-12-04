@@ -49,3 +49,7 @@ require-trusted-types-for 'script'; trusted-types menu-sw
 Dependabot propone cada mes PR para actualizar los hashes de las acciones. La auditoría completa está en [AUDIT.md](AUDIT.md).
 
 Es un control simple a propósito: complementa la revisión, no la sustituye.
+
+## App Android
+
+La app Android (ver [ANDROID.md](ANDROID.md)) usa la misma CSP con una única excepción: `connect-src https://marck497.github.io`, para bajar el pack de precios firmado y la versión publicada. Lo descargado no se ejecuta nunca: el pack pasa la verificación Ed25519 y la validación por lista blanca, debe ser más reciente que el actual y no tener avisos; la versión solo se acepta si es `x.y.z`. Las peticiones van sin cookies, sin referer, sin seguir redirecciones y con límite de tamaño y de tiempo. Permisos de Android: solo `INTERNET`. El keystore de firma vive solo en los secrets de GitHub.

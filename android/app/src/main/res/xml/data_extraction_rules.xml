@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sin copia en la nube de Google: los datos no salen del móvil.
+     Al pasar a un móvil nuevo con cable o wifi directo sí se copian.
+     Siempre se puede usar Ajustes → Descargar copia. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="root" />
+        <exclude domain="file" />
+        <exclude domain="database" />
+        <exclude domain="sharedpref" />
+        <exclude domain="external" />
+    </cloud-backup>
+</data-extraction-rules>

@@ -1,0 +1,17 @@
+{
+  "appId": "io.github.marck497.menusemanal",
+  "appName": "Menú semanal",
+  "webDir": "www",
+  "loggingBehavior": "none",
+  "android": {
+    "allowMixedContent": false,
+    "captureInput": false,
+    "webContentsDebuggingEnabled": false
+  },
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "native",
+      "initialViewportFitValueHint": "auto"
+    }
+  }
+}
