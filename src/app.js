@@ -10,7 +10,8 @@ import { RECIPES, APPLIANCES, RECIPE_TYPES } from './data/recipes.js';
 import bundledPack from './data/prices.js';
 import { PRICE_KEYS } from './data/keys.js';
 import { normalizeProfile } from './domain/profile.js';
-import { verifyEnvelope, parsePricePack } from './domain/validate.js';
+import { newestEnvelope, acceptNewer, parseEnvelopeText, compareVersions } from './domain/price-sync.js';
+import { isNative, fetchPackText, fetchLatestVersion, RELEASES_URL } from './native/android.js';
 import { createPriceContext, priceNeeds, weeklyBudget, todayIso, packAgeDays, resolvePrice } from './domain/pricing.js';
 import { historyKey, unitPrice, recordPrices } from './domain/price-history.js';
 import { compareChains } from './domain/compare.js';
@@ -58,13 +59,13 @@ const TABS = [
   { id: 'ajustes', label: 'Ajustes' },
 ];
 
-async function loadPack() {
-  if (bundledPack === null) return { kind: 'none' };
-  const verified = await verifyEnvelope(bundledPack, PRICE_KEYS);
-  if (!verified.ok) return { kind: 'invalid', error: verified.error };
-  const parsed = parsePricePack(verified.payload, CATALOG);
-  if (!parsed.ok) return { kind: 'invalid', error: parsed.error };
-  return { kind: 'ok', pack: parsed.pack, warnings: parsed.warnings };
+// El pack que viene con la app y, en Android, el último descargado (guardado
+// en IndexedDB como sobre firmado, que se vuelve a verificar en cada arranque).
+async function loadPack(stored) {
+  const best = await newestEnvelope([bundledPack, stored], { keys: PRICE_KEYS, catalog: CATALOG });
+  if (best === null) return { kind: 'none' };
+  if (!best.ok) return { kind: 'invalid', error: best.error };
+  return { kind: 'ok', pack: best.pack, warnings: best.warnings };
 }
 
 function applyAppearance(settings) {
@@ -139,12 +140,17 @@ async function main() {
   const photos = createPhotoStore(db, () => render());
   photos.cleanup(new Set(startState.myRecipes.filter((r) => r.photo).map((r) => r.id))).catch(() => {});
 
-  const packResult = await loadPack();
+  const storedPack = await db.get('state', STORED_PACK_KEY).catch(() => null);
   const today = todayIso();
-  const packStatus = packResult.kind === 'ok'
-    ? { ...packResult, age: packAgeDays(packResult.pack, today) }
-    : packResult;
-  const pack = packResult.kind === 'ok' ? packResult.pack : null;
+  let packStatus;
+  let pack;
+  function usePack(packResult) {
+    packStatus = packResult.kind === 'ok'
+      ? { ...packResult, age: packAgeDays(packResult.pack, today) }
+      : packResult;
+    pack = packResult.kind === 'ok' ? packResult.pack : null;
+  }
+  usePack(await loadPack(storedPack));
 
   let lastGeneration = null;
 
@@ -235,8 +241,10 @@ async function main() {
         const blob = await db.get('photos', r.id).catch(() => null);
         if (blob instanceof Blob) photoData[r.id] = `data:${blob.type || 'image/jpeg'};base64,${bytesToBase64(new Uint8Array(await blob.arrayBuffer()))}`;
       }
-      downloadJson(`menu-semanal-copia-${todayIso()}.json`, buildBackup(state, photoData, { appVersion: APP_VERSION, createdAt: todayIso() }));
-      showToast('Copia descargada. Guárdala en un sitio seguro: contiene todos tus datos.');
+      const where = await downloadJson(`menu-semanal-copia-${todayIso()}.json`, buildBackup(state, photoData, { appVersion: APP_VERSION, createdAt: todayIso() }));
+      if (where === null) showToast('No se ha podido guardar la copia.');
+      else if (where === 'compartir') showToast('Elige dónde guardar la copia: contiene todos tus datos.');
+      else showToast(`${where === 'descargas' ? 'Copia descargada' : `Copia guardada en ${where}`}. Guárdala en un sitio seguro: contiene todos tus datos.`);
     },
     async restoreBackup(parsed) {
       try {
@@ -350,7 +358,73 @@ async function main() {
 
   window.addEventListener('hashchange', render);
   render();
-  registerServiceWorker();
+
+  if (isNative()) {
+    // La app Android no usa service worker: sus ficheros ya están en el móvil.
+    // Los precios y el aviso de versión nueva se comprueban por red.
+    const syncNow = () => syncNative(db, () => pack, (result) => {
+      usePack(result);
+      tracked = { overrides: null, zoneId: null };
+      trackPrices(store.getState());
+      render();
+      showToast(`Precios actualizados (pack ${result.pack.id}).`);
+    });
+    syncNow();
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') syncNow(); });
+  } else {
+    registerServiceWorker();
+  }
+}
+
+// --- App Android: precios y versión nueva -----------------------------------
+
+const STORED_PACK_KEY = 'pricePack';
+const SYNC_KEY = 'nativeSync';
+const SYNC_EVERY_MS = 6 * 3600 * 1000;
+let syncing = false;
+
+async function syncNative(db, currentPack, onNewPack) {
+  if (syncing) return;
+  const last = await db.get('state', SYNC_KEY).catch(() => null);
+  const lastAt = typeof last?.at === 'number' ? last.at : 0;
+  if (typeof last?.latestVersion === 'string') showAppUpdate(last.latestVersion);
+  if (Date.now() - lastAt < SYNC_EVERY_MS && Date.now() >= lastAt) return;
+  syncing = true;
+  try {
+    let latestVersion = null;
+    try {
+      latestVersion = await fetchLatestVersion();
+    } catch {
+      // Sin conexión: lo intentamos la próxima vez.
+    }
+    let ok = latestVersion !== null;
+    try {
+      const parsed = parseEnvelopeText(await fetchPackText());
+      if (parsed.ok) {
+        const r = await acceptNewer(parsed.envelope, currentPack(), { keys: PRICE_KEYS, catalog: CATALOG });
+        if (r.ok) {
+          await db.put('state', STORED_PACK_KEY, r.envelope);
+          onNewPack({ kind: 'ok', pack: r.pack, warnings: r.warnings });
+        }
+      }
+      ok = true;
+    } catch {
+      // Sin conexión o respuesta no válida.
+    }
+    if (ok) await db.put('state', SYNC_KEY, { at: Date.now(), latestVersion }).catch(() => {});
+    if (latestVersion) showAppUpdate(latestVersion);
+  } finally {
+    syncing = false;
+  }
+}
+
+function showAppUpdate(latest) {
+  if (compareVersions(latest, APP_VERSION) <= 0) return;
+  const banner = document.getElementById('update');
+  mount(banner,
+    h('span', null, `Hay una versión nueva de la app (${latest}).`),
+    h('a', { class: 'btn btn-primary', href: RELEASES_URL, rel: 'noopener noreferrer', target: '_blank' }, 'Descargar'));
+  banner.hidden = false;
 }
 
 let toastTimer = null;

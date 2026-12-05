@@ -233,9 +233,13 @@ export function renderShopping(ctx) {
     }
   }
 
-  function download() {
-    downloadJson(`lista-compra-${ctx.today}.json`, shoppingFile(list, { chain: chain?.name ?? '', createdAt: ctx.today }));
-    ctx.actions.toast('Fichero descargado. Quien lo reciba lo abre en Compra → Importar lista.');
+  async function download() {
+    const where = await downloadJson(`lista-compra-${ctx.today}.json`, shoppingFile(list, { chain: chain?.name ?? '', createdAt: ctx.today }));
+    if (where === null) ctx.actions.toast('No se ha podido guardar el fichero.');
+    else {
+      const saved = where === 'descargas' ? 'Fichero descargado.' : where === 'compartir' ? 'Elige dónde guardarlo o a quién enviarlo.' : `Guardado en ${where}.`;
+      ctx.actions.toast(`${saved} Quien lo reciba lo abre en Compra → Importar lista.`);
+    }
   }
 
   const fileInput = h('input', {

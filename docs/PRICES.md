@@ -1,6 +1,8 @@
 # Precios
 
-La app nunca descarga precios. Los recibe en **packs de precios**: JSON versionados y firmados.
+La PWA nunca descarga precios. Los recibe en **packs de precios**: JSON versionados y firmados.
+
+La app Android sí descarga el pack firmado (`pack-precios.json` en GitHub Pages), con las mismas reglas que `tools/import-price-pack.mjs` (firma, sin avisos, más reciente, sin fecha futura), y lo guarda en IndexedDB. Al arrancar usa el más reciente entre ese y el que trae el APK. Ver [ANDROID.md](ANDROID.md).
 
 - **Automático (principal)**: el repo privado de precios genera y firma el pack cada semana y lo publica como fichero `pack-precios.json` (el sobre `{ payload, sig, keyId }`) en una Release. Después, la Action `.github/workflows/precios.yml` de ESTE repo lo descarga con un token de solo lectura (`PRECIOS_READ_TOKEN`), lo verifica con `tools/import-price-pack.mjs`, lo comitea y despliega. El repo de precios no tiene permiso de escritura sobre la app: si se comprometiera, solo podría producir precios firmados, que pasan la misma validación, nunca código.
 - **Manual (secundario, fase 4)**: importar un pack o un CSV desde un fichero.

@@ -1,6 +1,6 @@
 {
   "name": "menu-semanal",
-  "version": "0.15.0",
+  "version": "0.16.0",
   "private": true,
   "description": "Menú semanal con presupuesto y lista de la compra. PWA local y privada, sin dependencias.",
   "type": "module",
@@ -14,5 +14,12 @@
     "check:sw": "node tools/build-sw-manifest.mjs --check",
     "check": "npm run check:security && npm run check:sw && npm test",
     "serve": "node tools/serve.mjs"
+  },
+  "devDependencies": {
+    "@capacitor/android": "8.6.3",
+    "@capacitor/cli": "8.6.3",
+    "@capacitor/core": "8.6.3",
+    "@capacitor/filesystem": "8.1.6",
+    "@capacitor/share": "8.0.3"
   }
 }

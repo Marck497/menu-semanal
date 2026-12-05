@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Solo lo que la app necesita compartir con otras apps:
+     - Pictures/ de la carpeta privada externa: foto del ticket que hace la cámara.
+     - caché: fichero de la copia o de la lista cuando se envía con "Compartir". -->
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <external-files-path name="captures" path="Pictures/" />
+    <cache-path name="cache" path="." />
+</paths>
