@@ -16,7 +16,7 @@
     "serve": "node tools/serve.mjs"
   },
   "devDependencies": {
-    "@capacitor/android": "8.6.3",
+    "@capacitor/android": "9.0.0",
     "@capacitor/cli": "8.6.3",
     "@capacitor/core": "8.6.3",
     "@capacitor/filesystem": "8.1.6",
